@@ -8,16 +8,19 @@ English · [日本語](README.ja.md)
 
 ## Comparison
 
-**Pick an app or job, filter its logs, and open an event in the same terminal view.**
+Use acalog when you know which app or job to investigate but don’t yet know which log entry explains what happened.
 
-| Task | acalog | Azure CLI | Azure portal |
-| --- | --- | --- | --- |
-| Find a target | Pick a subscription, app, or job from a list | Pass resource names and other options to a command | Open the resource in a browser |
-| Read back through live logs | Filter by level or keyword. New logs keep arriving when you pause the view. | Stream logs and filter them with a tool such as `grep` | Open the Log stream view |
-| Read logs from a finished job | Open saved logs from the execution list without writing a query | Check the execution history with a command and query Log Analytics for saved logs | Use Execution History or the Logs view |
-| Read long JSON or SQL | Open indented JSON or SQL with its original line breaks in a detail pane | Pipe output through a tool such as `jq` | Query JSON fields in the Logs view when needed |
+| What you need to do | Use | Why |
+| --- | --- | --- |
+| Find out why a job failed | **acalog** | Move through the execution list to preview saved logs, filter for errors, and open the entry in the same terminal. No query to write. |
+| See what an app is doing right now | **acalog** | Follow live logs and pause to read an entry. New logs keep arriving while you read. |
+| Feed logs into a script or another command | **Azure CLI** | Stream logs to standard output and process them in a pipeline. |
+| Check settings or metrics alongside logs | **Azure portal** | Open the resource, its metrics, and its logs in the browser. |
+| Count errors across apps or group them by time | **Log Analytics** | Use Kusto Query Language (KQL) to query and aggregate across resources. |
 
-Use Azure CLI when you need to script log processing. Use Log Analytics when you need to aggregate logs across apps.
+If a job is recreated with the same name in the same environment, acalog can find runs from the last 30 days whose console logs remain in its Log Analytics workspace.
+
+For a long log entry, open the details and switch between formatted JSON, SQL with its original line breaks, and the raw log. Closing the details takes you back to the same place in the list.
 
 ## Installation
 
