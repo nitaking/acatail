@@ -92,11 +92,13 @@ func streamHistory(ctx context.Context, az string, o options, events chan<- stre
 	rows, err := queryWorkspace[struct {
 		TimeGenerated time.Time
 		ContainerName string
+		Replica       string
 		Log           string
 	}](ctx, az, o, workspace, historyQuery(o, workspace))
 	if err != nil {
 		return fmt.Errorf("read saved logs from Log Analytics: %w", err)
 	}
+	replicaPrefix := o.historyExecution + "-"
 	for _, row := range rows {
 		e := parseLog(row.Log)
 		if !row.TimeGenerated.IsZero() {
@@ -104,6 +106,10 @@ func streamHistory(ctx context.Context, az string, o options, events chan<- stre
 		}
 		if row.ContainerName != "" {
 			e.source = "[" + terminalText(row.ContainerName) + "] "
+		}
+		// Some rows identify only the execution, not a specific replica.
+		if suffix, ok := strings.CutPrefix(row.Replica, replicaPrefix); ok && suffix != "" {
+			e.source += "[replica " + terminalText(suffix) + "] "
 		}
 		if !sendEvent(ctx, events, streamEvent{entry: e}) {
 			break
@@ -183,7 +189,7 @@ func savedExecutionsQuery(o options, workspace jobWorkspace) string {
 func historyQuery(o options, workspace jobWorkspace) string {
 	return jobConsoleLogs(o, workspace) + fmt.Sprintf(`
 | where Replica == %[1]q or Replica startswith_cs %[2]q
-| project TimeGenerated, ContainerName=tostring(column_ifexists("ContainerName_s", "")), Log=Log_s
+| project TimeGenerated, ContainerName=tostring(column_ifexists("ContainerName_s", "")), Replica, Log=Log_s
 | top %[3]d by TimeGenerated desc
 | order by TimeGenerated asc`, o.historyExecution, o.historyExecution+"-", historyLines)
 }

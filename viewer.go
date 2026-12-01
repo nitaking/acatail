@@ -20,6 +20,7 @@ type viewer struct {
 	history       history
 	snapshot      []logEntry
 	paused        bool
+	pauseReceived int
 	offset        int
 	filter        int
 	query         string
@@ -96,6 +97,9 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				v.history.add(e.entry)
 				v.received = true
+				if v.paused {
+					v.pauseReceived++
+				}
 			}
 		}
 		v.ended = msg.ended
@@ -119,16 +123,25 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "esc":
 				v.inspector = nil
 			case "s":
-				if v.inspector.format == inspectSQL {
+				if v.inspector.pinned {
+					v.inspector.setFormat(inspectSQL)
+				} else if v.inspector.format == inspectJSON && len(v.inspector.entries) > 0 {
+					v.inspector.inspectCurrentAs(inspectSQL)
+				} else if v.inspector.format == inspectSQL {
 					v.inspector = nil
 				} else {
 					v.openInspector(inspectSQL)
 				}
 			case "j":
-				if v.inspector.format == inspectJSON {
+				if v.inspector.pinned {
+					v.inspector.setFormat(inspectJSON)
+				} else if v.inspector.format == inspectJSON {
 					return v, v.inspector.update(msg)
+				} else {
+					v.openInspector(inspectJSON)
 				}
-				v.openInspector(inspectJSON)
+			case "v":
+				v.inspector.inspectCurrentAs(inspectRaw)
 			default:
 				return v, v.inspector.update(msg)
 			}
@@ -161,10 +174,11 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "esc":
 			v.query = ""
 			v.offset = 0
-		case " ":
+		case " ", "end":
 			if v.paused {
 				v.paused, v.snapshot, v.offset = false, nil, 0
-			} else {
+				v.pauseReceived = 0
+			} else if msg.String() == " " {
 				v.pause()
 			}
 		case "up", "pgup":
@@ -189,6 +203,8 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			v.offset = max(0, v.offset-step)
 		case "v":
 			v.raw = !v.raw
+		case "enter":
+			v.inspectSelected()
 		case "s":
 			v.openInspector(inspectSQL)
 		case "j":
@@ -221,7 +237,7 @@ func (v *viewer) matches(e logEntry, query string) bool {
 
 func (v *viewer) View() string {
 	if v.inspector != nil {
-		return v.inspector.view(v.inactive)
+		return v.inspector.view(v.inactive, v.embedded || v.backToList)
 	}
 	status := "LIVE"
 	switch {
@@ -233,8 +249,6 @@ func (v *viewer) View() string {
 		status = "LOADING"
 	case v.ended:
 		status = "ENDED"
-	case v.paused:
-		status = "PAUSED"
 	case v.demo:
 		status = "DEMO"
 	case !v.received:
@@ -244,10 +258,15 @@ func (v *viewer) View() string {
 	if v.filter > 0 {
 		filter = filters[v.filter].String() + "+"
 	}
-	header := titleStyle.Render(v.target) + "  " + badge(status) + "  " + levelStyles[filters[v.filter]].Render(filter) + dimStyle.Render("  UTC")
+	header := badge(status)
+	if v.paused {
+		header = badge("PAUSED") + dimStyle.Render(fmt.Sprintf(" +%d received", v.pauseReceived)) + "  " + header
+	}
+	header += "  " + levelStyles[filters[v.filter]].Render(filter) + dimStyle.Render("  UTC")
 	if v.raw {
 		header += "  " + dimStyle.Render("[RAW]")
 	}
+	header += "  " + titleStyle.Render(v.target)
 	if v.query != "" {
 		header += "  Search: " + matchStyle.Render(v.query)
 	}
@@ -255,7 +274,7 @@ func (v *viewer) View() string {
 	if v.paused {
 		pauseAction = "Resume"
 	}
-	help := "s SQL  j JSON  f Level  / Search  Space " + pauseAction + "  ↑↓ Scroll  v Raw  m Mark  q Quit"
+	help := "Enter Detail  ↑↓ Select  s SQL  j JSON  f Level  / Search  Space " + pauseAction + "  v Raw  m Mark  q Quit"
 	if v.backToList {
 		help = "z Split  b Runs  " + help
 	}
@@ -277,6 +296,9 @@ func (v *viewer) View() string {
 		help = "Enter Apply search  Esc Cancel"
 	} else if v.query != "" {
 		help = "Esc Clear  " + help
+	}
+	if v.paused && !v.inactive && !v.searching {
+		help = "End Latest  " + help
 	}
 	width := max(1, v.width)
 	if v.height < 4 {
@@ -306,7 +328,7 @@ func (v *viewer) View() string {
 	if len(body) == 0 {
 		empty := "No matching logs. Try f or Esc."
 		if v.paused && len(v.snapshot) == 0 {
-			empty = "No logs in paused view. Press Space to resume."
+			empty = "No logs in paused view. Press End or Space to resume."
 		} else if !v.received {
 			switch status {
 			case "ERROR":
@@ -380,6 +402,14 @@ func (v *viewer) visibleLogs(width, limit int) []string {
 			}
 		}
 		line := fmt.Sprintf("%s  %-7s  %s%s", e.timestamp, e.level, e.source, message)
+		if !v.raw {
+			display := styleLogLine(ansi.Truncate(line, width, "…"), e.level, query, width >= logPrefix, e.fields != "" || e.sql != "")
+			if len(reversed) == 0 && v.paused && !v.inactive {
+				display = titleStyle.Render("›") + ansi.Truncate(display, max(0, width-1), "…")
+			}
+			reversed = append(reversed, display)
+			continue
+		}
 		wrapped := strings.Split(ansi.Hardwrap(line, width, true), "\n")
 		for j := range wrapped {
 			wrapped[j] = styleLogLine(wrapped[j], e.level, query, j == 0, v.raw || e.fields != "" || e.sql != "")

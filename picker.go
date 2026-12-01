@@ -50,6 +50,8 @@ type choicesLoaded struct {
 	err  error
 }
 
+type previewReady uint64
+
 const (
 	// listFresh is how long a list fetched in this session is shown without asking Azure again.
 	listFresh = time.Minute
@@ -80,6 +82,8 @@ type picker struct {
 	logFocus        bool   // the right pane has keyboard focus
 	zoomed          bool   // saved logs fill the screen
 	container       int    // index into streaming.containers for a job
+	previewVersion  previewReady
+	previews        map[string]history // completed previews for the current job
 }
 
 func newPicker(ctx context.Context, az string, o options) *picker {
@@ -130,6 +134,17 @@ func (p *picker) loadChoices() tea.Cmd {
 	}
 	p.refreshing = hit
 	return p.fetch(p.currentReq())
+}
+
+func (p *picker) refreshChoices() tea.Cmd {
+	req := p.currentReq()
+	cmd := p.fetch(req)
+	if cmd != nil {
+		p.listErr = nil
+		p.loading = len(p.lists[req.key()]) == 0
+		p.refreshing = !p.loading
+	}
+	return cmd
 }
 
 // prefetch fetches a list the user is likely to open next.
@@ -212,8 +227,8 @@ func rowID(c choice) string {
 func (p *picker) closeLogs() {
 	if p.stopLogs != nil {
 		p.stopLogs()
-		p.logView, p.stopLogs = nil, nil
 	}
+	p.logView, p.stopLogs = nil, nil
 	p.streaming, p.logFocus, p.zoomed, p.container = choice{}, false, false, 0
 }
 
@@ -274,8 +289,41 @@ func (p *picker) openJobLive(job choice, container int) tea.Cmd {
 func (p *picker) openHistory(job choice, fromLive bool) tea.Cmd {
 	p.closeLogs()
 	p.job, p.historyFromLive = job, fromLive
+	p.previews = make(map[string]history)
 	p.resetFilter()
-	return tea.Batch(p.input.Focus(), p.loadChoices())
+	load := p.loadChoices()
+	return tea.Batch(p.input.Focus(), load, p.schedulePreview())
+}
+
+func (p *picker) schedulePreview() tea.Cmd {
+	p.previewVersion++
+	rows := p.matches()
+	if p.job.name == "" || p.logFocus || p.selected >= len(rows) || rowID(rows[p.selected]) == rowID(p.streaming) {
+		return nil
+	}
+	if _, cached := p.previews[rows[p.selected].name]; cached {
+		return p.openSavedLogs(rows[p.selected])
+	}
+	version := p.previewVersion
+	return tea.Tick(200*time.Millisecond, func(time.Time) tea.Msg { return version })
+}
+
+func (p *picker) openSavedLogs(run choice) tea.Cmd {
+	o := p.options
+	o.subscription, o.app, o.group, o.job, o.historyExecution = p.subscription.id, p.job.name, p.job.detail, true, run.name
+	if saved, ok := p.previews[run.name]; ok {
+		p.closeLogs()
+		p.logView = newViewer(o, nil)
+		p.logView.history, p.logView.ended, p.logView.received = saved, true, len(saved.entries) != 0
+		p.logView.embedded, p.logView.inactive = true, true
+		p.logView.paneKeys = "z Expand  "
+		p.streaming = run
+		p.resizeLogs()
+		return nil
+	}
+	cmd := p.openLogs(o, run)
+	p.logView.paneKeys = "z Expand  "
+	return cmd
 }
 
 func (p *picker) zoomHistory(zoom bool) {
@@ -303,7 +351,18 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		p.resizeLogs()
 		return p, nil
 	case choicesLoaded:
-		return p, p.applyLoaded(msg)
+		cmd := p.applyLoaded(msg)
+		if p.job.name != "" && msg.key == p.currentReq().key() && !p.logFocus {
+			cmd = tea.Batch(cmd, p.schedulePreview())
+		}
+		return p, cmd
+	case previewReady:
+		if msg == p.previewVersion && p.job.name != "" && !p.logFocus {
+			if rows := p.matches(); p.selected < len(rows) {
+				return p, p.openSavedLogs(rows[p.selected])
+			}
+		}
+		return p, nil
 	}
 	var logCmd tea.Cmd
 	if p.logView != nil {
@@ -312,6 +371,15 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case !isKey:
 			// Stream batches reach the right pane whichever side has focus.
 			_, logCmd = p.logView.Update(msg)
+			if batch, ok := msg.(streamBatch); ok && batch.source == p.logView.events && batch.ended &&
+				p.job.name != "" && p.logView.streamErr == nil {
+				if len(p.previews) >= 4 {
+					clear(p.previews)
+				}
+				saved := p.logView.history
+				saved.entries = append([]logEntry(nil), saved.entries...)
+				p.previews[p.streaming.name] = saved
+			}
 			if batch, ok := msg.(streamBatch); ok && batch.source == p.logView.events &&
 				p.kind == "jobs" && p.job.name == "" && !p.logView.received && !p.logView.searching &&
 				errors.Is(p.logView.streamErr, errNoLiveExecution) {
@@ -329,14 +397,19 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						p.zoomHistory(false)
 					}
 					return p, p.setLogFocus(false)
-				case "z", "b":
+				case "z":
+					if p.job.name != "" || p.logView.inspector != nil || p.zoomed {
+						p.zoomHistory(!p.zoomed)
+						return p, nil
+					}
+				case "b":
 					if p.job.name != "" {
-						if key.String() == "z" {
-							p.zoomHistory(!p.zoomed)
-							return p, nil
-						}
 						p.zoomHistory(false)
 						return p, p.setLogFocus(false)
+					}
+				case "esc":
+					if p.zoomed && p.logView.inspector != nil {
+						p.zoomHistory(false)
 					}
 				case "h":
 					if p.kind == "jobs" && p.job.name == "" {
@@ -359,8 +432,18 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if rows := p.matches(); p.kind == "jobs" && p.job.name == "" && p.selected < len(rows) {
 				return p, p.openHistory(rows[p.selected], false)
 			}
+		case "f5":
+			if p.job.name != "" {
+				return p, p.refreshChoices()
+			}
 		case "tab":
 			if p.logView != nil && p.splitView() {
+				if p.job.name != "" {
+					rows := p.matches()
+					if p.selected >= len(rows) || rowID(rows[p.selected]) != rowID(p.streaming) {
+						return p, nil
+					}
+				}
 				return p, p.setLogFocus(true)
 			}
 		case "ctrl+c":
@@ -368,7 +451,7 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "esc":
 			if p.input.Value() != "" {
 				p.resetFilter()
-				return p, nil
+				return p, p.schedulePreview()
 			}
 			if p.subscription.id == "" {
 				return p, tea.Quit
@@ -395,10 +478,7 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return p, p.loadChoices()
 		case "r":
 			if p.listErr != nil && p.input.Value() == "" {
-				p.listErr = nil
-				p.loading = len(p.matches()) == 0
-				p.refreshing = !p.loading
-				return p, p.fetch(p.currentReq())
+				return p, p.refreshChoices()
 			}
 		case "up", "down", "pgup", "pgdown":
 			step := 1
@@ -409,7 +489,7 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				step = -step
 			}
 			p.selected = max(0, min(p.selected+step, len(p.matches())-1))
-			return p, nil
+			return p, p.schedulePreview()
 		case "enter":
 			rows := p.matches()
 			if p.selected >= len(rows) {
@@ -430,10 +510,12 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			o.subscription, o.app, o.group = p.subscription.id, picked.name, picked.detail
 			switch {
 			case p.job.name != "":
-				o.job, o.app, o.group, o.historyExecution = true, p.job.name, p.job.detail, picked.name
-				cmd := p.openLogs(o, picked)
-				p.logView.paneKeys = "z Expand  "
-				return p, cmd
+				p.previewVersion++
+				var cmd tea.Cmd
+				if p.logView == nil || rowID(p.streaming) != rowID(picked) {
+					cmd = p.openSavedLogs(picked)
+				}
+				return p, tea.Batch(cmd, p.setLogFocus(true))
 			case p.kind == "jobs":
 				return p, p.openJobLive(picked, 0)
 			}
@@ -445,6 +527,7 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	p.input, cmd = p.input.Update(msg)
 	if p.input.Value() != before {
 		p.selected = 0
+		cmd = tea.Batch(cmd, p.schedulePreview())
 	}
 	return p, tea.Batch(cmd, logCmd)
 }
@@ -497,14 +580,14 @@ func (p *picker) View() string {
 		}
 		if rows := p.matches(); p.selected < len(rows) {
 			selected := rows[p.selected]
-			right = append(right, terminalText(selected.name), terminalText(selected.detail), "", "Enter opens the logs.")
+			right = append(right, terminalText(selected.name), terminalText(selected.detail), "", "Loading preview… Enter focuses the logs.")
 		} else {
 			right = append(right, "", "Select an execution to see its logs.")
 		}
 	case p.kind == "jobs":
 		right = []string{"Enter streams the latest execution. F2 opens its history."}
 	}
-	if p.logView != nil {
+	if p.logView != nil && (p.job.name == "" || p.logFocus || (p.selected < len(p.matches()) && rowID(p.matches()[p.selected]) == rowID(p.streaming))) {
 		right = strings.Split(p.logView.View(), "\n")
 	}
 	lines := make([]string, len(left))
@@ -555,11 +638,11 @@ func (p *picker) listLines(width int) []string {
 			case p.logFocus:
 				help = "Tab Runs  z Expand"
 			case p.input.Value() != "":
-				help = "Enter Open  Esc Clear filter"
+				help = "Enter Logs  Esc Clear filter"
 			case p.logView != nil:
-				help = "Enter Open  Tab Logs  Esc Back"
+				help = "Enter Logs  Esc Back"
 			default:
-				help = "Enter Open  Esc Back"
+				help = "Enter Logs  Esc Back"
 			}
 		} else if p.kind == "jobs" && !p.logFocus {
 			help = "F2 History  " + help
@@ -571,11 +654,11 @@ func (p *picker) listLines(width int) []string {
 	case p.refreshing:
 		notice = activeStyle.Render("⟳ Refreshing") + "  "
 	case p.listErr != nil && len(rows) > 0:
-		label := "Refresh failed"
 		if p.job.name != "" {
-			label = "History incomplete"
+			notice = errorText.Render("History incomplete") + "  "
+		} else {
+			notice = errorText.Render("Refresh failed") + "  " + helpLine("r Retry") + "  "
 		}
-		notice = errorText.Render(label) + "  " + helpLine("r Retry") + "  "
 	}
 	switch {
 	case p.loading:
@@ -583,6 +666,9 @@ func (p *picker) listLines(width int) []string {
 	case p.listErr != nil && len(rows) == 0:
 		lines = append(lines, errorText.Render(terminalText(p.listErr.Error())))
 		help = "r Retry  Esc Back  Ctrl+C Quit"
+		if p.job.name != "" && p.input.Value() != "" {
+			help = "Esc Clear filter"
+		}
 	case len(rows) == 0:
 		if strings.TrimSpace(p.input.Value()) != "" {
 			empty = "No matches. Press Esc to clear the filter."
@@ -620,6 +706,9 @@ func (p *picker) listLines(width int) []string {
 			lines = append(lines, line)
 		}
 		help = fmt.Sprintf("%d/%d  %s", p.selected+1, len(rows), help)
+	}
+	if p.job.name != "" && !p.logFocus && !p.loading && !p.refreshing {
+		help = "F5 Refresh  " + help
 	}
 	for len(lines) < p.height-1 {
 		lines = append(lines, "")

@@ -1,22 +1,45 @@
 # acalog
 
-`acalog` は、Azure Container Apps と Container Apps Jobs のコンソールログを閲覧するターミナルツールです。
+English · [日本語](README.ja.md)
 
-- ライブログをログレベルやキーワードで絞り込めます。
-- Job の実行履歴から Log Analytics に保存されたログを開けます。
-- JSON と SQL を読みやすい形で表示できます。
+`acalog` lets you read Azure Container Apps and Jobs console logs in your terminal. If an overnight job fails, open its execution history, pick the run, and inspect the error.
 
-[インストール](#インストール) · [クイックスタート](#クイックスタート) · [使い方](#使い方) · [開発](#開発)
+[Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
 
-## インストール
+## Comparison
 
-ビルド済みバイナリは macOS と Linux の両方で利用できます。各 OS 向けに `amd64` と `arm64` を配布しています。
+**Pick an app or job, filter its logs, and open an event in the same terminal view.**
+
+| Task | acalog | Azure CLI | Azure portal |
+| --- | --- | --- | --- |
+| Find a target | Pick a subscription, app, or job from a list | Pass resource names and other options to a command | Open the resource in a browser |
+| Read back through live logs | Filter by level or keyword. New logs keep arriving when you pause the view. | Stream logs and filter them with a tool such as `grep` | Open the Log stream view |
+| Read logs from a finished job | Open saved logs from the execution list without writing a query | Check the execution history with a command and query Log Analytics for saved logs | Use Execution History or the Logs view |
+| Read long JSON or SQL | Open indented JSON or SQL with its original line breaks in a detail pane | Pipe output through a tool such as `jq` | Query JSON fields in the Logs view when needed |
+
+Use Azure CLI when you need to script log processing. Use Log Analytics when you need to aggregate logs across apps.
+
+## Installation
+
+### Homebrew or Malt
+
+```sh
+brew install nitaking/tap/acalog
+```
+
+On Homebrew versions that require explicit tap trust, run `brew trust nitaking/tap` first.
+
+With [Malt](https://github.com/indaco/malt), use the same tap:
+
+```sh
+malt install nitaking/tap/acalog
+```
 
 ### GitHub Releases
 
-[GitHub Releases](https://github.com/nitaking/acax/releases/latest) から、OS と CPU に合う `acalog_<os>_<arch>.tar.gz` と `checksums.txt` をダウンロードします。`uname -m` が `x86_64` なら `amd64`、`arm64` または `aarch64` なら `arm64` を選びます。
+Download the archive for your platform and `checksums.txt` from [GitHub Releases](https://github.com/nitaking/acax/releases/latest). Builds are available for macOS and Linux on `amd64` and `arm64`.
 
-次は Apple Silicon Mac の例です。ダウンロード先で実行してください。
+For example, on an Apple Silicon Mac:
 
 ```sh
 archive=acalog_darwin_arm64.tar.gz
@@ -25,107 +48,60 @@ grep -F "  $archive" checksums.txt | shasum -a 256 -c - &&
 ./acalog --demo
 ```
 
-Linux で `shasum` がない場合は、検証に `sha256sum -c -` を使えます。
+On Linux, you can use `sha256sum -c -` in place of `shasum -a 256 -c -`. To run `acalog` from any directory, put the extracted binary somewhere on your `PATH`.
 
-`acalog` として起動するには、展開したファイルを `PATH` の通ったディレクトリに置きます。
+### Go
 
-## クイックスタート
+Go 1.22 or later can install a tagged release:
 
-`acalog --demo` を実行すると、Azure に接続せずにサンプルログで操作を試せます。
+```sh
+go install github.com/nitaking/acax@v0.2.0
+acax --demo
+```
 
-実際のログを見るには、[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) をインストールします。
+Go names the installed command `acax` after the repository. Use `acax` in place of `acalog` in the examples below.
 
-- Job のライブログには `containerapp` 拡張機能が必要です。
-- 保存済みのログには `log-analytics` 拡張機能と、対象ワークスペースの読み取り権限が必要です。
+## Quick start
+
+Run `acalog --demo` to explore with sample logs. To view your own logs, install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and sign in:
 
 ```sh
 az login
 acalog
 ```
 
-## 使い方
+Live job logs require the Azure CLI `containerapp` extension. Saved job logs require the `log-analytics` extension and read access to the corresponding workspace.
 
-サブスクリプションを選んでから `Container Apps` または `Container Apps Jobs` を選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
+## Usage
 
-一覧は前回の起動時に取得したものをすぐに表示し、裏で Azure から最新の一覧を取り直します。取り直している間は、左下に `⟳ Refreshing` と表示します。届いた一覧に置き換わっても、カーソルは同じ行に残ります。
-
-待ち時間を減らすため、次に開きそうな一覧は先に取得しておきます。
-
-- サブスクリプションを選ぶと、その App と Job の一覧を並行して取得する
-- Job のライブログを開くと、実行履歴と Log Analytics に残っている実行を並行して取得する
-
-取得した一覧とワークスペースは `~/Library/Caches/acalog`（Linux では `~/.cache/acalog`）に保存します。保存先を変えるには、環境変数 `ACALOG_CACHE_DIR` を指定します。
-
-Container App と Job の一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
-
-| キー | 操作 |
-| --- | --- |
-| Enter | 左で選んだ対象のライブログを右に表示する。別の対象を選ぶと切り替わる |
-| Tab | 左の一覧と右のログの間でキー操作の対象を切り替える |
-| Esc | 左にフォーカスがあるとき、ログを閉じて前の一覧に戻る |
-| `F2` | Job 一覧で選んでいる Job の実行履歴を直接開く |
-| `h` | 右にフォーカスがあるとき、表示中の Job の実行履歴を開く |
-| `c` | 右にフォーカスがあるとき、表示中の Job のコンテナを切り替える。コンテナが複数ある Job だけで使える |
-
-右のログを絞り込んだり検索したりするには、Tab で右に移ってから後述のキーを使います。表示中の対象には一覧で `*` が付きます。
-
-Job のライブログには Azure CLI の `containerapp` 拡張機能が必要です。実行やレプリカが見つからない場合は、その Job の実行履歴を開きます。
-
-実行履歴では、左で実行を選んで Enter を押すと、右に保存済みのログを表示します。Tab で右に移るとログを検索できます。`z` でログを全幅に広げ、もう一度 `z` を押すと左右の表示に戻ります。`b` で実行一覧にフォーカスを戻せます。
-
-Terraform などで同じ環境に同名の Job を作り直しても、Log Analytics にコンソールログが残っていれば、過去30日分の実行を一覧に表示します。ログから見つけた実行には `Saved logs` と最初のログ時刻を表示します。Azure の実行履歴にもある実行は1行にまとめ、Azure が返す開始時刻と状態を表示します。
-
-コンソールログは実行ごとに最大1,000行です。ログが保存されていない実行や、別のワークスペースに保存されたログは、この一覧からは取得できません。Azure Monitor の診断設定を経由する送信先には未対応です。
-
-アプリ名とリソースグループが分かっていれば、一覧を開かずに直接指定できます。
-
-```sh
-acalog my-app -g my-resource-group
-```
-
-探したい言葉が分かっているときは、`--filter` を付けると起動時から絞り込めます。画面を開いた後も `/` で変更し、Esc で解除できます。
+Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App can also be opened directly:
 
 ```sh
 acalog my-app -g my-resource-group --filter 'connection timeout'
 ```
 
-| キー | 操作 |
+In a job's execution history, move the cursor to preview that run's saved logs. Press Enter to move to the log pane. From there, use the arrow keys to select a log entry and Enter to open its details.
+
+| Key | Action |
 | --- | --- |
-| `f` | `ALL`、`INFO+`、`WARN+`、`ERROR+` を切り替える |
-| `/` | 大文字・小文字を区別せず検索する。Enter で適用し、Esc で解除する |
-| Space | 表示を一時停止・再開する。一時停止中もログの受信は続く |
-| `↑` / `↓` | `↑` で表示を一時停止して過去のログを見る。`↓` で新しい行に戻る |
-| `v` | メッセージ表示と元のログ本文を切り替える |
-| `s` | JSON ログに含まれる SQL を開く |
-| `j` | JSON ログを整形して開く |
-| `m` | 現在時刻の区切り線を入れる。デプロイや再実行の前後を見分けるのに使う |
-| `q` | 終了する |
+| `Tab` | Switch between the list and log panes |
+| `F2` | Open the selected job's execution history |
+| `h` | Open execution history from a job's live log pane |
+| `F5` | Refresh the execution list without closing the open logs |
+| `c` | Switch containers in a multi-container job's live log pane |
+| `f` / `/` | Cycle log levels or search for text |
+| `Space` / `End` | Pause or resume the view; jump back to the latest logs |
+| `j` / `s` / `v` | View indented JSON, read the log's SQL field, or show the original log text |
+| `z` | Toggle full-width display for saved logs or their details |
+| `Esc` / `q` | Go back or clear the active filter; quit from the log pane with `q` |
 
-絞り込みと検索は受信済みのログにも適用されます。履歴は直近最大 1,000 行をメモリに保持し、ファイルには保存しません。
+In the detail view, use `j`, `s`, or `v` to see the same entry as JSON, SQL, or raw text. Press Space or `u` to page down or up. Press `g` or `Shift+g` to jump to the beginning or end.
 
-表示対象は一度に 1 リビジョン・1 レプリカ・1 コンテナです。特定の対象を選ぶには `--revision`、`--replica`、`--container` を指定します。既定以外のサブスクリプションを使うには `--subscription` を指定します。
+The history view searches the last 30 days of saved console logs and loads up to 1,000 lines per execution. It can find executions missing from Azure's execution list if their console logs are still in the same Log Analytics workspace. Logs routed through Azure Monitor diagnostic settings are not supported by this history view.
 
-ログレベルはアプリの JSON ログに含まれる `level` や `severity` から判定します。判定できない行は `UNKNOWN` として `ALL` に表示します。標準エラー出力かどうかでは判定しません。
+## Development
 
-JSON ログのメッセージ表示では、メッセージの後ろにそれ以外の項目を `key=value` の形で並べます。レベルと時刻の項目は除きます。
-
-`sql` 項目があるログは、一覧では `sql=[s SQL]` と表示します。`s` を押すと、元の改行と字下げを保った SQL を読めます。上下キーでスクロールし、左右キーで別の SQL に移動します。Esc を押すとログ一覧に戻ります。
-
-`j` を押すと、JSON のオブジェクトや配列を入れ子に合わせて字下げします。上下キーでスクロールし、左右キーで別の JSON ログに移動できます。SQL の本文だけを読みたいときは `s` を押します。
-
-ログは次のように色分けします。環境変数 `NO_COLOR` を設定すると、色を付けません。
-
-| 対象 | 色 |
-| --- | --- |
-| レベル | `ERROR` は赤、`WARN` は黄、`INFO` は緑 |
-| 検索に一致した部分 | 橙の太字 |
-| JSON の項目名 | 青 |
-| 実行履歴の `[コンテナ名]` | コンテナ名ごとに決まった色。赤はエラーと紛らわしいので使わない |
-| 実行の状態 | `Succeeded` は緑、`Failed` は赤、`Running` は青 |
-
-## 開発
-
-[mise](https://mise.jdx.dev/) で `mise.toml` に指定した Go をインストールします。
+Use [mise](https://mise.jdx.dev/) to install the Go version pinned in `mise.toml`.
 
 ```sh
 mise install
@@ -134,4 +110,4 @@ mise exec -- go build -o acalog .
 ./acalog --demo
 ```
 
-`v0.2.0` のようなタグを push すると、GitHub Actions がテストを実行します。成功すると、4種類のアーカイブと `checksums.txt` を GitHub Release に添付します。
+Pushing a version tag such as `v0.2.0` runs the release workflow. After tests pass, the workflow attaches the four platform archives and `checksums.txt` to a GitHub Release.

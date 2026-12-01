@@ -79,11 +79,12 @@ func TestViewerFiltersAndPause(t *testing.T) {
 	v.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}})
 	add(`{"level":"error","msg":"new error"}`)
 	assertView(" PAUSED ", "new error")
+	assertView("+1 received", "new error")
 	key('/')
 	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ORDERS")})
 	v.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	assertView("slow query", "new error")
-	v.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}})
+	v.Update(tea.KeyMsg{Type: tea.KeyEnd})
 	assertView(" LIVE ", "new error")
 	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	assertView("new error", "health check")
@@ -288,7 +289,7 @@ case "$1 $2 $3 $4" in
       *'summarize FirstLog='*)
         echo '[{"Name":"nightly-job-new1234","FirstLog":"2026-11-26T14:01:00Z"},{"Name":"nightly-job-old1234","FirstLog":"2026-11-25T14:00:00Z"}]' ;;
       *'Replica == "nightly-job-old1234"'*)
-        echo '[{"TimeGenerated":"2026-11-25T14:00:00Z","Log":"pre-replacement output"}]' ;;
+        echo '[{"TimeGenerated":"2026-11-25T14:00:00Z","ContainerName":"batch","Replica":"nightly-job-old1234-replica1","Log":"pre-replacement output"}]' ;;
       *) exit 1 ;;
     esac ;;
   *) exit 1 ;;
@@ -308,11 +309,18 @@ esac
 	p.Update(commands[0]())
 	fallback := p.View()
 	p.Update(commands[1]())
-	p.Update(tea.KeyMsg{Type: tea.KeyDown})
-	_, read := p.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	p.Update(read())
+	stale := p.previewVersion
+	_, delayed := p.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, staleRead := p.Update(stale)
+	if staleRead != nil {
+		t.Fatal("a previous selection must not start a preview")
+	}
+	_, read := p.Update(delayed())
+	for read != nil {
+		_, read = p.Update(read())
+	}
 	split := p.View()
-	p.Update(tea.KeyMsg{Type: tea.KeyTab})
+	p.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	p.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'z'}})
 	full := p.View()
 	p.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
@@ -329,8 +337,23 @@ esac
 		!strings.Contains(full, "pre-replacement output") || strings.Contains(full, "│") {
 		t.Fatalf("unexpected split or expanded view:\n%s\n%s", split, full)
 	}
+	if !strings.Contains(full, "[batch] [replica replica1]") {
+		t.Fatalf("saved log source should identify the container and replica:\n%s", full)
+	}
 	if p.zoomed || p.logFocus || p.selected != 1 || !strings.Contains(p.View(), "pre-replacement output") {
 		t.Fatalf("return to execution list lost the selection or logs:\n%s", p.View())
+	}
+
+	// Refresh the run list while a saved log is open.
+	openedLogs := p.logView
+	_, refresh := p.Update(tea.KeyMsg{Type: tea.KeyF5})
+	_, duplicate := p.Update(tea.KeyMsg{Type: tea.KeyF5})
+	if refresh == nil || duplicate != nil || !p.refreshing {
+		t.Fatal("F5 should start one refresh while the request is in flight")
+	}
+	p.Update(choicesLoaded{key: p.currentReq().key(), rows: []choice{rows[1], rows[0]}})
+	if p.selected != 0 || p.logView != openedLogs || p.refreshing {
+		t.Fatal("refresh should keep the execution selected and its log view open")
 	}
 }
 
@@ -380,7 +403,7 @@ func TestAzureStream(t *testing.T) {
 	t.Setenv("ACALOG_TEST_AZ", "1")
 	events := make(chan streamEvent, 1)
 	err := streamAzure(ctx, os.Args[0], []string{"-test.run=^TestAzureHelper$"}, events)
-	if err == nil || !strings.Contains(err.Error(), "test diagnostic") || strings.Contains(err.Error(), "WARNING") {
+	if err == nil || !strings.Contains(err.Error(), "after receiving logs: ERROR: test diagnostic") || strings.Contains(err.Error(), "WARNING") {
 		t.Fatalf("stream error should show the error, not the extension warning: %v", err)
 	}
 	select {

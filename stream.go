@@ -45,6 +45,7 @@ func streamAzure(ctx context.Context, az string, args []string, events chan<- st
 	defer stop()
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(make([]byte, 64<<10), 1<<20)
+	receivedLog := false
 	for scanner.Scan() {
 		if len(scanner.Bytes()) == 0 {
 			continue
@@ -52,6 +53,7 @@ func streamAzure(ctx context.Context, az string, args []string, events chan<- st
 		if !sendEvent(ctx, events, streamEvent{entry: parseLog(scanner.Text())}) {
 			break
 		}
+		receivedLog = true
 	}
 	readErr := scanner.Err()
 	if readErr != nil {
@@ -65,15 +67,19 @@ func streamAzure(ctx context.Context, az string, args []string, events chan<- st
 		return fmt.Errorf("read az log stream: %w", readErr)
 	}
 	if waitErr != nil {
+		phase := "az log stream failed before the first log"
+		if receivedLog {
+			phase = "az log stream failed after receiving logs"
+		}
 		if detail := azureDiagnostic(diagnostic.text); detail != "" {
 			if len(args) >= 2 && args[0] == "containerapp" && args[1] == "job" &&
 				(strings.Contains(detail, "No replicas found for execution") ||
 					strings.Contains(detail, "No executions found for this job")) {
 				return errNoLiveExecution
 			}
-			return fmt.Errorf("Azure CLI: %s", detail)
+			return fmt.Errorf("%s: %s", phase, detail)
 		}
-		return fmt.Errorf("Azure CLI: %w", waitErr)
+		return fmt.Errorf("%s: %w", phase, waitErr)
 	}
 	return nil
 }

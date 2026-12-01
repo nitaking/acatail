@@ -117,9 +117,7 @@ func run(args []string) error {
 func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
 	ctx, cancel := context.WithCancel(ctx)
 	events := make(chan streamEvent, 128)
-	done := make(chan struct{})
 	go func() {
-		defer close(done)
 		defer close(events)
 		if o.demo {
 			streamDemo(ctx, events)
@@ -135,10 +133,7 @@ func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
 			}
 		}
 	}()
-	return newViewer(o, events), func() {
-		cancel()
-		<-done
-	}
+	return newViewer(o, events), cancel
 }
 
 func main() {
