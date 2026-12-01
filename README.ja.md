@@ -182,4 +182,4 @@ mise exec -- go build -o acalog .
 ./acalog --demo
 ```
 
-`v0.2.0` のようなタグを push すると、GitHub Actions がテストを実行します。成功すると、4種類のアーカイブと `checksums.txt` を GitHub Release に添付します。
+手元で配布ファイルを作るには `mise run release:build` を実行します。公開するには `origin/main` と同じコミットで `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。

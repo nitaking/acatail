@@ -110,4 +110,4 @@ mise exec -- go build -o acalog .
 ./acalog --demo
 ```
 
-Pushing a version tag such as `v0.2.0` runs the release workflow. After tests pass, the workflow attaches the four platform archives and `checksums.txt` to a GitHub Release.
+To build the release archives locally, run `mise run release:build`. To publish, check out the commit already on `origin/main` and run `mise run release -- v0.2.1` with an unused version. The task runs tests and pushes the tag. GitHub Actions builds the four platform archives and publishes them with `checksums.txt`.

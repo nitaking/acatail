@@ -1,2 +1,10 @@
 [tools]
 go = "1.27.4"
+
+[tasks."release:build"]
+description = "Build release archives and checksums locally"
+run = "env -u GOROOT bash scripts/build-release.sh dist"
+
+[tasks.release]
+description = "Test and tag the current published main commit"
+run = "bash scripts/tag-release.sh"
