@@ -25,6 +25,8 @@ grep -F "  $archive" checksums.txt | shasum -a 256 -c - &&
 ./acalog --demo
 ```
 
+Linux で `shasum` がない場合は、検証に `sha256sum -c -` を使えます。
+
 `acalog` として起動するには、展開したファイルを `PATH` の通ったディレクトリに置きます。
 
 ## クイックスタート
@@ -131,3 +133,5 @@ mise exec -- go test ./...
 mise exec -- go build -o acalog .
 ./acalog --demo
 ```
+
+`v0.2.0` のようなタグを push すると、GitHub Actions がテストを実行します。成功すると、4種類のアーカイブと `checksums.txt` を GitHub Release に添付します。

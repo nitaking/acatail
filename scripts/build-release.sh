@@ -24,4 +24,8 @@ for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
 done
 
 cd "$output"
-shasum -a 256 "${archives[@]}" > checksums.txt
+if command -v sha256sum >/dev/null; then
+  sha256sum "${archives[@]}" > checksums.txt
+else
+  shasum -a 256 "${archives[@]}" > checksums.txt
+fi
