@@ -5,6 +5,8 @@
 [![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
 [![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
+[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
+[![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
 `acatail` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 

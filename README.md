@@ -5,6 +5,8 @@ English · [日本語](README.ja.md)
 [![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
 [![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
+[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
+[![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
 `acatail` is a terminal UI (TUI) for Azure Container Apps and Azure Container Apps Jobs logs. Follow live console logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 

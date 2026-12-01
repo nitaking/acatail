@@ -25,4 +25,6 @@ if [[ -z "${notes//[[:space:]]/}" ]]; then
   exit 1
 fi
 
-printf '%s\n\nFull changelog: https://github.com/nitaking/acatail/blob/%s/CHANGELOG.md\n' "$notes" "$tag"
+heading="$(grep -m1 "^## \[$version\]" "$changelog")"
+anchor="$(printf '%s' "${heading#\#\# }" | tr '[:upper:]' '[:lower:]' | tr -d '[].' | tr ' ' '-')"
+printf '%s\n\nFull changelog: https://github.com/nitaking/acatail/blob/main/CHANGELOG.md#%s\n' "$notes" "$anchor"
