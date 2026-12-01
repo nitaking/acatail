@@ -52,7 +52,7 @@ func TestHelpWithoutAzure(t *testing.T) {
 	p.Update(helpKey)
 
 	// Assert
-	if err == nil || !strings.Contains(output.String(), "acalog --demo") || !strings.Contains(output.String(), "press ?") {
+	if err == nil || !strings.Contains(output.String(), "acatail --demo") || !strings.Contains(output.String(), "press ?") {
 		t.Fatalf("unexpected command help: %v\n%s", err, output.String())
 	}
 	if !strings.Contains(logHelp, "EVENT DETAILS") || v.help != nil || v.query != "timeout" {
@@ -454,7 +454,7 @@ func TestHistoryKeepsNewest(t *testing.T) {
 func TestAzureStream(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	t.Setenv("ACALOG_TEST_AZ", "1")
+	t.Setenv("ACATAIL_TEST_AZ", "1")
 	events := make(chan streamEvent, 1)
 	err := streamAzure(ctx, os.Args[0], []string{"-test.run=^TestAzureHelper$"}, events)
 	if err == nil || !strings.Contains(err.Error(), "after receiving logs: ERROR: test diagnostic") || strings.Contains(err.Error(), "WARNING") {
@@ -471,7 +471,7 @@ func TestAzureStream(t *testing.T) {
 }
 
 func TestAzureHelper(t *testing.T) {
-	if os.Getenv("ACALOG_TEST_AZ") != "1" {
+	if os.Getenv("ACATAIL_TEST_AZ") != "1" {
 		return
 	}
 	if os.Getenv("PYTHONUNBUFFERED") != "1" {
@@ -487,7 +487,7 @@ func TestAzureJSONRetriesConnectionReset(t *testing.T) {
 	// Arrange
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	t.Setenv("ACALOG_TEST_AZ_RETRY", filepath.Join(t.TempDir(), "attempted"))
+	t.Setenv("ACATAIL_TEST_AZ_RETRY", filepath.Join(t.TempDir(), "attempted"))
 
 	// Act
 	got, err := azureList[string](ctx, os.Args[0], "-test.run=^TestAzureRetryHelper$", "--")
@@ -499,7 +499,7 @@ func TestAzureJSONRetriesConnectionReset(t *testing.T) {
 }
 
 func TestAzureRetryHelper(t *testing.T) {
-	marker := os.Getenv("ACALOG_TEST_AZ_RETRY")
+	marker := os.Getenv("ACATAIL_TEST_AZ_RETRY")
 	if marker == "" {
 		return
 	}

@@ -1,4 +1,4 @@
-module github.com/nitaking/acax
+module github.com/nitaking/acatail
 
 go 1.22.0
 

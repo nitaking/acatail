@@ -1,8 +1,8 @@
-# acalog — Azure Container Apps のログビューアー
+# acatail — Azure Container Apps のログビューアー
 
 [English](README.md) · 日本語
 
-`acalog` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
+`acatail` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
 - ライブログをログレベルやキーワードで絞り込めます。
 - Job の実行履歴から Log Analytics に保存されたログを開けます。
@@ -12,33 +12,33 @@
 
 ## 類似ツールとの比較
 
-Azure Container Apps の Job が失敗したら、acalog では実行一覧でカーソルを動かすだけでログを見比べられます。エラーを絞り込んで、気になる行の詳細をその場で開けます。クエリを書いたり、別のログ収集基盤を用意したりする必要はありません。
+Azure Container Apps の Job が失敗したら、acatail では実行一覧でカーソルを動かすだけでログを見比べられます。エラーを絞り込んで、気になる行の詳細をその場で開けます。クエリを書いたり、別のログ収集基盤を用意したりする必要はありません。
 
 ### Microsoft 公式ツール
 
-acalog はこれらのツールを置き換えるのではなく、組み合わせて使います。
+acatail はこれらのツールを置き換えるのではなく、組み合わせて使います。
 
-| ツール | 向いている作業 | acalog との関係 |
+| ツール | 向いている作業 | acatail との関係 |
 | --- | --- | --- |
-| [Azure CLI](https://learn.microsoft.com/ja-jp/azure/container-apps/log-streaming) | 対象が分かっているログの追従や、スクリプトでの処理 | acalog は Azure CLI を使ってログを取得し、対象選択・絞り込み・保存ログのプレビューを加えます。 |
-| [Azure Developer CLI（azd）](https://learn.microsoft.com/ja-jp/azure/developer/azure-developer-cli/monitor-your-app) | azd プロジェクトの Application Insights ダッシュボードを開く | `azd monitor` はブラウザーでダッシュボードを開き、azd テンプレートが作成したリソースを前提にします。acalog はターミナルの中で、アクセスできる任意のアプリや Job を扱います。 |
-| [Azure PowerShell](https://learn.microsoft.com/ja-jp/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | PowerShell スクリプトや Automation Runbook から KQL を実行する | `Invoke-AzOperationalInsightsQuery` は自動化向けにクエリ結果を返します。acalog は Job ログのクエリを組み立て、結果を対話的に表示します。 |
-| [Azure ポータル・Log Analytics](https://learn.microsoft.com/ja-jp/azure/container-apps/log-monitoring) | 設定やメトリクスの確認、複数のアプリをまたいだログの検索・集計 | acalog は選んだ Job の保存済みコンソールログを KQL なしで開けます。自由な条件で集計したり、別の種類のログを調べたりするときは Log Analytics が向いています。 |
+| [Azure CLI](https://learn.microsoft.com/ja-jp/azure/container-apps/log-streaming) | 対象が分かっているログの追従や、スクリプトでの処理 | acatail は Azure CLI を使ってログを取得し、対象選択・絞り込み・保存ログのプレビューを加えます。 |
+| [Azure Developer CLI（azd）](https://learn.microsoft.com/ja-jp/azure/developer/azure-developer-cli/monitor-your-app) | azd プロジェクトの Application Insights ダッシュボードを開く | `azd monitor` はブラウザーでダッシュボードを開き、azd テンプレートが作成したリソースを前提にします。acatail はターミナルの中で、アクセスできる任意のアプリや Job を扱います。 |
+| [Azure PowerShell](https://learn.microsoft.com/ja-jp/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | PowerShell スクリプトや Automation Runbook から KQL を実行する | `Invoke-AzOperationalInsightsQuery` は自動化向けにクエリ結果を返します。acatail は Job ログのクエリを組み立て、結果を対話的に表示します。 |
+| [Azure ポータル・Log Analytics](https://learn.microsoft.com/ja-jp/azure/container-apps/log-monitoring) | 設定やメトリクスの確認、複数のアプリをまたいだログの検索・集計 | acatail は選んだ Job の保存済みコンソールログを KQL なしで開けます。自由な条件で集計したり、別の種類のログを調べたりするときは Log Analytics が向いています。 |
 
 ### 監視サービス
 
-| サービス | 向いている作業 | acalog との関係 |
+| サービス | 向いている作業 | acatail との関係 |
 | --- | --- | --- |
-| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/)・[Grafana と Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | ダッシュボードの共有や、複数サービスをまたいだ調査 | 連携を設定すると、複数サービスのデータをまとめて調べられます。acalog は既存の Azure 環境に接続し、アプリや Job を一つずつ調べます。 |
+| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/)・[Grafana と Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | ダッシュボードの共有や、複数サービスをまたいだ調査 | 連携を設定すると、複数サービスのデータをまとめて調べられます。acatail は既存の Azure 環境に接続し、アプリや Job を一つずつ調べます。 |
 
 ### OSS のターミナルツール
 
-| ツール | 向いている作業 | acalog との違い |
+| ツール | 向いている作業 | acatail との違い |
 | --- | --- | --- |
-| [Az-TUI](https://github.com/IAL32/az-tui) | ターミナルで Azure Container Apps のアプリやリビジョンを確認し、ログを追う、またはコンテナに接続する | 最も近い代替ツールです。Az-TUI はアプリ管理も扱い、acalog は Job の実行履歴から保存ログを調べる操作に重点を置いています。 |
-| [K9s](https://github.com/derailed/k9s) | Kubernetes のワークロードを一覧から選び、Pod のログを開く | acalog は Kubernetes の接続設定を使わず、Azure のサブスクリプション、アプリ、Job、実行履歴から対象を選びます。 |
-| [Stern](https://github.com/stern/stern) | Kubernetes の複数 Pod・コンテナのログを同時に追う | acalog が追従するのは選択した対象一つです。Job が終了した後も、実行履歴から保存済みのログを開けます。 |
-| [lnav](https://github.com/tstack/lnav) | ファイルやパイプから渡したログを読む。JSON の整形や SQLite での検索もできる | acalog は選んだ Azure リソースや Job 実行のログを取得します。SQL ビューはログに含まれる SQL を読むための機能です。 |
+| [Az-TUI](https://github.com/IAL32/az-tui) | ターミナルで Azure Container Apps のアプリやリビジョンを確認し、ログを追う、またはコンテナに接続する | 最も近い代替ツールです。Az-TUI はアプリ管理も扱い、acatail は Job の実行履歴から保存ログを調べる操作に重点を置いています。 |
+| [K9s](https://github.com/derailed/k9s) | Kubernetes のワークロードを一覧から選び、Pod のログを開く | acatail は Kubernetes の接続設定を使わず、Azure のサブスクリプション、アプリ、Job、実行履歴から対象を選びます。 |
+| [Stern](https://github.com/stern/stern) | Kubernetes の複数 Pod・コンテナのログを同時に追う | acatail が追従するのは選択した対象一つです。Job が終了した後も、実行履歴から保存済みのログを開けます。 |
+| [lnav](https://github.com/tstack/lnav) | ファイルやパイプから渡したログを読む。JSON の整形や SQLite での検索もできる | acatail は選んだ Azure リソースや Job 実行のログを取得します。SQL ビューはログに含まれる SQL を読むための機能です。 |
 
 保存済みログのプレビューには、Container Apps 環境から Log Analytics へ直接ログを送る設定が必要です。Azure Monitor の診断設定を経由するログには対応していません。同じ環境に同名の Job を作り直した後でも、そのワークスペースにコンソールログが残っていれば、過去30日間の実行を探せます。
 
@@ -49,7 +49,7 @@ acalog はこれらのツールを置き換えるのではなく、組み合わ�
 ### Homebrew または Malt
 
 ```sh
-brew install nitaking/tap/acalog
+brew install nitaking/tap/acatail
 ```
 
 tap の信頼設定が必要なバージョンの Homebrew では、先に `brew trust nitaking/tap` を実行します。
@@ -57,14 +57,14 @@ tap の信頼設定が必要なバージョンの Homebrew では、先に `brew
 macOS では、[Malt](https://github.com/indaco/malt) でも同じ [tap](https://github.com/nitaking/homebrew-tap) からインストールできます。
 
 ```sh
-malt install nitaking/tap/acalog
+malt install nitaking/tap/acatail
 ```
 
-`acalog --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
+`acatail --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
 
 ```sh
 malt tap --refresh nitaking/tap
-malt upgrade acalog
+malt upgrade acatail
 ```
 
 ### Go
@@ -72,17 +72,15 @@ malt upgrade acalog
 Go 1.22 以降では、バージョンを指定してインストールできます。
 
 ```sh
-go install github.com/nitaking/acax@v0.2.0
-acax --demo
+go install github.com/nitaking/acatail@v0.2.0
+acatail --demo
 ```
 
-Go で入れた場合は、リポジトリ名と同じ `acax` がコマンド名になります。以降の例では `acalog` を `acax` に読み替えてください。
-
-macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acax/releases/latest) からも取得できます。
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) からも取得できます。
 
 ## クイックスタート
 
-`acalog --demo` を実行すると、Azure に接続せずにサンプルログで操作を試せます。
+`acatail --demo` を実行すると、Azure に接続せずにサンプルログで操作を試せます。
 
 実際のログを見るには、[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) をインストールします。
 
@@ -91,12 +89,12 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 ```sh
 az login
-acalog
+acatail
 ```
 
 ## 使い方
 
-起動オプションは `acalog --help`、インストール済みのバージョンは `acalog --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
+起動オプションは `acatail --help`、インストール済みのバージョンは `acatail --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
 
 サブスクリプションを選んでから `Container Apps` または `Container Apps Jobs` を選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
 
@@ -107,7 +105,7 @@ acalog
 - サブスクリプションを選ぶと、その App と Job の一覧を並行して取得する
 - Job のライブログを開くと、実行履歴と Log Analytics に残っている実行を並行して取得する
 
-取得した一覧とワークスペースは `~/Library/Caches/acalog`（Linux では `~/.cache/acalog`）に保存します。保存先を変えるには、環境変数 `ACALOG_CACHE_DIR` を指定します。
+取得した一覧とワークスペースは `~/Library/Caches/acatail`（Linux では `~/.cache/acatail`）に保存します。保存先を変えるには、環境変数 `ACATAIL_CACHE_DIR` を指定します。
 
 Container App と Job の一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
 
@@ -137,13 +135,13 @@ Terraform などで同じ環境に同名の Job を作り直しても、Log Anal
 アプリ名とリソースグループが分かっていれば、一覧を開かずに直接指定できます。
 
 ```sh
-acalog my-app -g my-resource-group
+acatail my-app -g my-resource-group
 ```
 
 探したい言葉が分かっているときは、`--filter` を付けると起動時から絞り込めます。画面を開いた後も `/` で変更し、Esc で解除できます。
 
 ```sh
-acalog my-app -g my-resource-group --filter 'connection timeout'
+acatail my-app -g my-resource-group --filter 'connection timeout'
 ```
 
 | キー | 操作 |
@@ -193,14 +191,14 @@ MacBook などで専用キーがない場合は、`Space` で次のページ、`
 ```sh
 mise install
 mise exec -- go test ./...
-mise exec -- go build -o acalog .
-./acalog --demo
+mise exec -- go build -o acatail .
+./acatail --demo
 ```
 
 ### 新しいバージョンを公開する
 
 手元でアーカイブとチェックサムを作るには `mise run release:build` を実行します。
 
-1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acax` にタグを push できる権限が必要です。
+1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acatail` にタグを push できる権限が必要です。
 2. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。
-3. [tap の Formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acalog.rb) にある配布先 URL と SHA-256 を更新します。この手順はリリースとは別に行います。
+3. [tap の Formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acatail.rb) にある配布先 URL と SHA-256 を更新します。この手順はリリースとは別に行います。

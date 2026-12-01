@@ -1,16 +1,16 @@
 packages:
   - type: github_release
     repo_owner: nitaking
-    repo_name: acax
+    repo_name: acatail
     description: View Azure Container Apps and Job logs in a terminal.
-    asset: 'acalog_{{.OS}}_{{.Arch}}.tar.gz'
+    asset: 'acatail_{{.OS}}_{{.Arch}}.tar.gz'
     supported_envs:
       - darwin/amd64
       - darwin/arm64
       - linux/amd64
       - linux/arm64
     files:
-      - name: acalog
+      - name: acatail
     checksum:
       enabled: true
       type: github_release

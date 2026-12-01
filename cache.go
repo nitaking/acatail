@@ -14,13 +14,13 @@ import (
 type diskCache struct{ dir string }
 
 func openCache() *diskCache {
-	dir := os.Getenv("ACALOG_CACHE_DIR")
+	dir := os.Getenv("ACATAIL_CACHE_DIR")
 	if dir == "" {
 		base, err := os.UserCacheDir()
 		if err != nil {
 			return nil
 		}
-		dir = filepath.Join(base, "acalog")
+		dir = filepath.Join(base, "acatail")
 	}
 	return &diskCache{dir: dir}
 }

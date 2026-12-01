@@ -19,7 +19,7 @@ jobs:
       - run: go test -race ./...
       - run: bash scripts/build-release.sh dist
         env:
-          ACALOG_VERSION: ${{ github.ref_name }}
+          ACATAIL_VERSION: ${{ github.ref_name }}
       - run: sha256sum -c checksums.txt
         working-directory: dist
       - uses: actions/upload-artifact@v6

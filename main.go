@@ -38,7 +38,7 @@ type options struct {
 
 func parseArgs(args []string, output io.Writer) (options, error) {
 	var o options
-	flags := pflag.NewFlagSet("acalog", pflag.ContinueOnError)
+	flags := pflag.NewFlagSet("acatail", pflag.ContinueOnError)
 	flags.SetOutput(output)
 	flags.StringVarP(&o.group, "resource-group", "g", "", "Azure resource group (required)")
 	flags.StringVar(&o.subscription, "subscription", "", "Azure subscription name or ID")
@@ -50,16 +50,16 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 	help := flags.BoolP("help", "h", false, "Show help")
 	flags.BoolVar(&o.showVersion, "version", false, "Print the installed version")
 	flags.Usage = func() {
-		fmt.Fprintln(output, `acalog — Browse Azure Container Apps and Jobs console logs
+		fmt.Fprintln(output, `acatail — Browse Azure Container Apps and Jobs console logs
 
-Usage: acalog [--filter text]
-       acalog <app> -g <resource-group> [flags]
-       acalog --demo [--filter text]
+Usage: acatail [--filter text]
+       acatail <app> -g <resource-group> [flags]
+       acatail --demo [--filter text]
 
 Examples:
-  acalog --demo                              Try sample logs without Azure
-  acalog                                     Choose an app or job after az login
-  acalog my-app -g my-group --filter timeout   Open an app's logs directly
+  acatail --demo                              Try sample logs without Azure
+  acatail                                     Choose an app or job after az login
+  acatail my-app -g my-group --filter timeout   Open an app's logs directly
 
 In the interactive view, press ? for keyboard shortcuts.
 Saved job logs require Log Analytics.
@@ -127,7 +127,7 @@ func run(args []string) error {
 		return err
 	}
 	if o.showVersion {
-		fmt.Printf("acalog %s\n", version())
+		fmt.Printf("acatail %s\n", version())
 		return nil
 	}
 	var az string
@@ -135,7 +135,7 @@ func run(args []string) error {
 		o.cache = openCache()
 		az, err = exec.LookPath("az")
 		if err != nil {
-			return errors.New("Azure CLI (az) not found; install it and run az login, or try acalog --demo")
+			return errors.New("Azure CLI (az) not found; install it and run az login, or try acatail --demo")
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -179,7 +179,7 @@ func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "acalog:", terminalText(err.Error()))
+		fmt.Fprintln(os.Stderr, "acatail:", terminalText(err.Error()))
 		os.Exit(1)
 	}
 }
