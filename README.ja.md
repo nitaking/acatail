@@ -67,16 +67,36 @@ malt tap --refresh nitaking/tap
 malt upgrade acatail
 ```
 
-### Go
+### aqua
 
-Go 1.26 以降では、バージョンを指定してインストールできます。
+`aqua.yaml` にこのリポジトリのレジストリを追加してからインストールします。
 
-```sh
-go install github.com/nitaking/acatail@v0.2.0
-acatail --demo
+```yaml
+registries:
+  - type: standard
+    ref: v4.155.1
+  - name: acatail
+    type: github_content
+    repo_owner: nitaking
+    repo_name: acatail
+    ref: v0.3.0
+    path: aqua/registry.yaml
+
+packages:
+  - name: nitaking/acatail@v0.3.0
+    registry: acatail
 ```
 
-macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) からも取得できます。
+```sh
+aqua install
+aqua exec -- acatail --demo
+```
+
+aqua のポリシー機能を使っている場合は、先にポリシーファイルで `acatail` レジストリを許可してください。
+
+### その他の方法
+
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail@v0.3.0` でも導入できます。モジュールは Go 1.22 以降でビルドできます。
 
 ## クイックスタート
 
@@ -201,4 +221,4 @@ mise exec -- go build -o acatail .
 
 1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acatail` にタグを push できる権限が必要です。
 2. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。
-3. [tap の Formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acatail.rb) にある配布先 URL と SHA-256 を更新します。この手順はリリースとは別に行います。
+3. ワークフローはリリースの `checksums.txt` から Homebrew の Formula を生成し、[tap](https://github.com/nitaking/homebrew-tap) にコミットします。この手順には、tap への書き込み権限を持つトークンをリポジトリの Secret `HOMEBREW_TAP_TOKEN` に登録しておく必要があります。未登録の場合は、リリース公開後に手元で `mise run tap -- v0.2.1` を実行します。`gh` のログインを使って同じ更新を行います。

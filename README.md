@@ -63,16 +63,36 @@ malt tap --refresh nitaking/tap
 malt upgrade acatail
 ```
 
-### Go
+### aqua
 
-Go 1.26 or later can install a tagged release:
+Add the registry from this repository to your `aqua.yaml`, then install:
 
-```sh
-go install github.com/nitaking/acatail@v0.2.0
-acatail --demo
+```yaml
+registries:
+  - type: standard
+    ref: v4.155.1
+  - name: acatail
+    type: github_content
+    repo_owner: nitaking
+    repo_name: acatail
+    ref: v0.3.0
+    path: aqua/registry.yaml
+
+packages:
+  - name: nitaking/acatail@v0.3.0
+    registry: acatail
 ```
 
-Prebuilt binaries for macOS and Linux are also available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest).
+```sh
+aqua install
+aqua exec -- acatail --demo
+```
+
+If you use aqua's policy feature, allow the `acatail` registry in your policy file first.
+
+### Other options
+
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail@v0.3.0`; the module builds with Go 1.22 or later.
 
 ## Quick start
 
@@ -133,4 +153,4 @@ Run `mise run release:build` to build the archives and checksums locally.
 
 1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/acatail`.
 2. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes the four platform archives and `checksums.txt`.
-3. Update the release URLs and SHA-256 values in the [tap formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acatail.rb). This step is separate from the release workflow.
+3. The workflow renders the Homebrew formula from the release's `checksums.txt` and commits it to the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published; it does the same update with your `gh` login.

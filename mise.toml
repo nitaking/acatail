@@ -8,3 +8,7 @@ run = "env -u GOROOT bash scripts/build-release.sh dist"
 [tasks.release]
 description = "Test and tag the current published main commit"
 run = "bash scripts/tag-release.sh"
+
+[tasks.tap]
+description = "Update the Homebrew tap formula for a published release"
+run = "bash scripts/update-tap.sh"

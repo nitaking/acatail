@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to acatail are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Install instructions for aqua, using the registry in `aqua/registry.yaml`.
+- The release workflow updates the Homebrew tap formula when `HOMEBREW_TAP_TOKEN` is configured.
+
+### Changed
+- CI tests on Go 1.22 and the latest stable Go.
+
+## [0.3.0] - 2026-12-01
+
+### Changed
+- **Breaking:** the tool is renamed from `acalog` to `acatail`. The command, release archives, Go module path (`github.com/nitaking/acatail`), and cache directory use the new name. The `ACALOG_CACHE_DIR` environment variable is now `ACATAIL_CACHE_DIR`.
+- The repository moved to `nitaking/acatail`. GitHub redirects the old URL.
+
+### Added
+- `--help` shows usage examples, and `--version` prints the release version.
+- Press `?` in the app for keyboard shortcuts.
+- The history view distinguishes an empty result from a failed query and from hitting the 1,000-line limit.
+- The README compares acatail with Azure tools, observability platforms, and open-source terminal log viewers.
+
+### Fixed
+- CI runs on Linux only, so pull request checks no longer wait for macOS runners.
+
+## [0.2.0] - 2026-12-01
+
+### Added
+- Execution history: move the cursor over a run to preview its saved logs, and press `F5` to refresh the list without closing open logs.
+- Saved logs show the replica name when the log records one.
+- Press `Enter` on a log entry to open it, then switch between formatted JSON, SQL with original line breaks, and the raw text.
+- Long JSON `sql` fields fold in the JSON view; press `s` to read the SQL.
+- `Space` / `u` page through details, `g` / `G` jump to the start or end, and `z` toggles full-width details.
+- When the view is paused, the header shows how many logs arrived. Press `End` to return to the latest logs.
+- Live log errors state whether the Azure CLI failed before or after the first log arrived.
+- Installation via a Homebrew tap (`brew install nitaking/tap/acalog`), also usable with Malt.
+- `mise run release` tags a release; `mise run release:build` builds archives locally.
+
+### Changed
+- When the latest execution has no live replica, the job's execution history opens automatically.
+
+## [0.1.0] - 2026-12-01
+
+### Added
+- Interactive picker for subscriptions, Container Apps, and Container Apps Jobs.
+- Live console logs with level filtering, text search, pause, and raw view.
+- Execution history for jobs that reads saved console logs from Log Analytics, including runs that are missing from Azure's execution list after a job is recreated.
+- Pretty-printed JSON and SQL views.
+- Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
+
+[Unreleased]: https://github.com/nitaking/acatail/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/nitaking/acatail/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/nitaking/acatail/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/nitaking/acatail/releases/tag/v0.1.0
