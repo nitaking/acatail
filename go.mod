@@ -1,6 +1,6 @@
 module github.com/nitaking/acatail
 
-go 1.22.0
+go 1.26.0
 
 require (
 	github.com/charmbracelet/bubbles v0.20.0

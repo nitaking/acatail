@@ -65,7 +65,7 @@ malt upgrade acatail
 
 ### Go
 
-Go 1.22 or later can install a tagged release:
+Go 1.26 or later can install a tagged release:
 
 ```sh
 go install github.com/nitaking/acatail@v0.2.0

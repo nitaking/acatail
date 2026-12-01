@@ -69,7 +69,7 @@ malt upgrade acatail
 
 ### Go
 
-Go 1.22 以降では、バージョンを指定してインストールできます。
+Go 1.26 以降では、バージョンを指定してインストールできます。
 
 ```sh
 go install github.com/nitaking/acatail@v0.2.0
