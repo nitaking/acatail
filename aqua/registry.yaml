@@ -1,0 +1,22 @@
+packages:
+  - type: github_release
+    repo_owner: nitaking
+    repo_name: acax
+    description: View Azure Container Apps and Job logs in a terminal.
+    asset: 'acalog_{{.OS}}_{{.Arch}}.tar.gz'
+    supported_envs:
+      - darwin/amd64
+      - darwin/arm64
+      - linux/amd64
+      - linux/arm64
+    files:
+      - name: acalog
+    checksum:
+      enabled: true
+      type: github_release
+      asset: checksums.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([a-f0-9]{64})'
+        file: '^[a-f0-9]{64}\s+(\S+)$'

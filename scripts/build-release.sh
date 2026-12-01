@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "Usage: bash scripts/build-release.sh <output-directory>" >&2
+  exit 2
+fi
+
+mkdir -p "$1"
+output="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+build="$(mktemp -d)"
+trap 'rm -rf "$build"' EXIT
+cd "$root"
+
+archives=()
+for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
+  os="${target%/*}"
+  arch="${target#*/}"
+  archive="acalog_${os}_${arch}.tar.gz"
+  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -o "$build/acalog" .
+  tar -czf "$output/$archive" -C "$build" acalog
+  archives+=("$archive")
+done
+
+cd "$output"
+shasum -a 256 "${archives[@]}" > checksums.txt
