@@ -12,17 +12,28 @@
 
 ## 類似ツールとの比較
 
-調べたいアプリや Job は分かっているけれど、どのログに原因が出ているか分からない。そんなときに acalog が役立ちます。
+Azure Container Apps の Job が失敗したら、acalog では実行一覧でカーソルを動かすだけでログを見比べられます。エラーを絞り込んで、気になる行の詳細をその場で開けます。クエリを書いたり、別のログ収集基盤を用意したりする必要はありません。
 
-| やりたいこと | 向いているツール | 理由 |
+### Azure Container Apps で使えるツール
+
+| ツール | 向いている作業 | acalog との違い |
 | --- | --- | --- |
-| Job が失敗した理由を調べる | **acalog** | 実行一覧でカーソルを動かすと保存済みのログが見えます。同じ画面でエラーを絞り込み、詳細を開けます。クエリを書く必要はありません。 |
-| 稼働中のアプリで何が起きているか見る | **acalog** | ライブログを追いながら、気になる行で表示を止めて読み返せます。停止中も新着ログは受信します。 |
-| ログをスクリプトや別のコマンドで処理する | **Azure CLI** | 標準出力に流したログを、別のコマンドに渡して処理できます。 |
-| ログと一緒に設定やメトリクスを確認する | **Azure ポータル** | ブラウザーでリソースを開き、設定、メトリクス、ログを確認できます。 |
-| 複数アプリのエラーを数える、時間帯ごとに集計する | **Log Analytics** | Kusto Query Language（KQL）で、リソースをまたいだ検索や集計ができます。 |
+| [Azure CLI](https://learn.microsoft.com/ja-jp/azure/container-apps/log-streaming) | 対象が分かっているログの追従や、スクリプトでの処理 | acalog は Azure CLI を使ってログを取得し、対象選択・絞り込み・保存ログのプレビューを加えます。 |
+| [Azure Developer CLI（azd）](https://learn.microsoft.com/ja-jp/azure/developer/azure-developer-cli/monitor-your-app) | azd プロジェクトの Application Insights ダッシュボードを開く | `azd monitor` はブラウザーでダッシュボードを開き、azd テンプレートが作成したリソースを前提にします。acalog はターミナルの中で、アクセスできる任意のアプリや Job を扱います。 |
+| [Azure PowerShell](https://learn.microsoft.com/ja-jp/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | PowerShell スクリプトや Automation Runbook から KQL を実行する | `Invoke-AzOperationalInsightsQuery` は自動化向けにクエリ結果を返します。acalog は Job ログのクエリを組み立て、結果を対話的に表示します。 |
+| [Azure ポータル・Log Analytics](https://learn.microsoft.com/ja-jp/azure/container-apps/log-monitoring) | 設定やメトリクスの確認、複数のアプリをまたいだログの検索・集計 | acalog は選んだ Job の保存済みコンソールログを KQL なしで開けます。自由な条件で集計したり、別の種類のログを調べたりするときは Log Analytics が向いています。 |
+| [Az-TUI](https://github.com/IAL32/az-tui) | ターミナルでアプリやリビジョンを確認し、ログを追う、またはコンテナに接続する | 最も近い代替ツールです。Az-TUI はアプリ管理も扱い、acalog は Job の実行履歴から保存ログを調べる操作に重点を置いています。 |
+| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/)・[Grafana と Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | ダッシュボードの共有や、複数サービスをまたいだ調査 | 連携を設定すると、複数サービスのデータをまとめて調べられます。acalog は既存の Azure 環境に接続し、アプリや Job を一つずつ調べます。 |
 
-同じ環境に同名の Job を作り直した後でも、Log Analytics にコンソールログが残っていれば、過去30日間の実行を探せます。
+### 定番のターミナルツールとの違い
+
+| ツール | 向いている作業 | acalog との違い |
+| --- | --- | --- |
+| [K9s](https://github.com/derailed/k9s) | Kubernetes のワークロードを一覧から選び、Pod のログを開く | acalog は Kubernetes の接続設定を使わず、Azure のサブスクリプション、アプリ、Job、実行履歴から対象を選びます。 |
+| [Stern](https://github.com/stern/stern) | Kubernetes の複数 Pod・コンテナのログを同時に追う | acalog が追従するのは選択した対象一つです。Job が終了した後も、実行履歴から保存済みのログを開けます。 |
+| [lnav](https://github.com/tstack/lnav) | ファイルやパイプから渡したログを読む。JSON の整形や SQLite での検索もできる | acalog は選んだ Azure リソースや Job 実行のログを取得します。SQL ビューはログに含まれる SQL を読むための機能です。 |
+
+保存済みログのプレビューには、Container Apps 環境から Log Analytics へ直接ログを送る設定が必要です。Azure Monitor の診断設定を経由するログには対応していません。同じ環境に同名の Job を作り直した後でも、そのワークスペースにコンソールログが残っていれば、過去30日間の実行を探せます。
 
 長いログは詳細を開いて、整形した JSON、元の改行を保った SQL、元のログを切り替えて読めます。詳細を閉じると一覧の元の位置に戻ります。
 

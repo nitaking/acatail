@@ -8,17 +8,28 @@ English · [日本語](README.ja.md)
 
 ## Comparison
 
-Use acalog when you know which app or job to investigate but don’t yet know which log entry explains what happened.
+Use acalog to investigate a specific Azure Container Apps Job from your terminal. Move through the execution list to preview saved logs, filter for errors, then open the relevant entry. You don’t need to write a query or set up a separate log collector.
 
-| What you need to do | Use | Why |
+### If you already use Azure Container Apps
+
+| Tool | Best for | How it compares |
 | --- | --- | --- |
-| Find out why a job failed | **acalog** | Move through the execution list to preview saved logs, filter for errors, and open the entry in the same terminal. No query to write. |
-| See what an app is doing right now | **acalog** | Follow live logs and pause to read an entry. New logs keep arriving while you read. |
-| Feed logs into a script or another command | **Azure CLI** | Stream logs to standard output and process them in a pipeline. |
-| Check settings or metrics alongside logs | **Azure portal** | Open the resource, its metrics, and its logs in the browser. |
-| Count errors across apps or group them by time | **Log Analytics** | Use Kusto Query Language (KQL) to query and aggregate across resources. |
+| [Azure CLI](https://learn.microsoft.com/en-us/azure/container-apps/log-streaming) | Streaming a known container’s logs or piping them into a script | acalog uses the Azure CLI underneath and adds a resource picker, live filtering, and a saved-log preview. |
+| [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/monitor-your-app) | Opening Application Insights dashboards for an azd project | `azd monitor` launches dashboards in the browser and depends on the resources an azd template provisions. acalog stays in the terminal and works with any app or Job you can access. |
+| [Azure PowerShell](https://learn.microsoft.com/en-us/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | Running KQL from PowerShell scripts or Automation runbooks | `Invoke-AzOperationalInsightsQuery` returns query results for automation. acalog builds the Job log queries for you and shows the results interactively. |
+| [Azure portal and Log Analytics](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring) | Inspecting settings and metrics, or querying and aggregating logs across apps | acalog opens saved console logs for a selected Job execution without KQL. Use Log Analytics when you need arbitrary queries or other log types. |
+| [Az-TUI](https://github.com/IAL32/az-tui) | Browsing apps and revisions, tailing container logs, or opening a shell from a TUI | The closest terminal alternative. Az-TUI covers more app management tasks; acalog puts Job execution history and saved logs in the foreground. |
+| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/) / [Grafana with Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | Shared dashboards and cross-service investigations | Once configured, these platforms bring telemetry together for a team. acalog reads from Azure services you already use and focuses on one app or Job at a time. |
 
-If a job is recreated with the same name in the same environment, acalog can find runs from the last 30 days whose console logs remain in its Log Analytics workspace.
+### If you use other terminal log tools
+
+| Tool | Best for | Where acalog differs |
+| --- | --- | --- |
+| [K9s](https://github.com/derailed/k9s) | Browsing Kubernetes workloads and opening pod logs from a TUI | acalog uses Azure subscriptions, apps, Jobs, and executions as its navigation model. It does not require a Kubernetes context. |
+| [Stern](https://github.com/stern/stern) | Following logs from multiple Kubernetes pods and containers at once | acalog follows one selected live target at a time. Its Job history view can also open saved output from completed runs. |
+| [lnav](https://github.com/tstack/lnav) | Reading and querying files or piped logs, with JSON formatting and SQLite | acalog fetches logs for the Azure resource or Job execution you select. Its SQL view displays SQL already present in a log entry. |
+
+Saved-log previews use the Container Apps environment’s direct Log Analytics destination. Azure Monitor diagnostic settings are not supported. If a job is recreated with the same name in the same environment, acalog can find runs from the last 30 days whose console logs remain in that workspace.
 
 For a long log entry, open the details and switch between formatted JSON, SQL with its original line breaks, and the raw log. Closing the details takes you back to the same place in the list.
 
