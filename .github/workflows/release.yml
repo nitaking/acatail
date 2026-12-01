@@ -48,4 +48,4 @@ jobs:
           if [[ "$TAG" == *-* ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$TAG" "${flags[@]}" dist/acalog_*.tar.gz dist/checksums.txt
+          gh release create "$TAG" "${flags[@]}" dist/acatail_*.tar.gz dist/checksums.txt
