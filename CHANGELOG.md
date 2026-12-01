@@ -4,7 +4,11 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
 ### Added
+- The project is released under the MIT License, so pkg.go.dev shows its documentation.
+- Command documentation for `go doc` and pkg.go.dev.
 - Install instructions for aqua, using the registry in `aqua/registry.yaml`.
 - GitHub Release notes are taken from the matching section of this changelog.
 - Release, CI, and Go Reference badges in the README.
@@ -53,7 +57,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 - Pretty-printed JSON and SQL views.
 - Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
 
-[Unreleased]: https://github.com/nitaking/acatail/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/nitaking/acatail/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/nitaking/acatail/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/nitaking/acatail/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nitaking/acatail/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nitaking/acatail/releases/tag/v0.1.0
