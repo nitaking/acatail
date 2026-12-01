@@ -4,6 +4,9 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- After each release, CI installs it from GitHub Releases, Homebrew, aqua, and `go install`, and checks that `acatail --version` matches the tag.
+
 ## [0.3.1] - 2026-12-01
 
 ### Added

@@ -68,3 +68,9 @@ jobs:
             exit 1
           fi
           bash scripts/update-tap.sh "$TAG"
+
+  verify:
+    needs: tap
+    uses: ./.github/workflows/verify-install.yml
+    with:
+      tag: ${{ github.ref_name }}
