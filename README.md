@@ -42,21 +42,6 @@ malt tap --refresh nitaking/tap
 malt upgrade acalog
 ```
 
-### GitHub Releases
-
-Download the archive for your platform and `checksums.txt` from [GitHub Releases](https://github.com/nitaking/acax/releases/latest). Builds are available for macOS and Linux on `amd64` and `arm64`.
-
-For example, on an Apple Silicon Mac:
-
-```sh
-archive=acalog_darwin_arm64.tar.gz
-grep -F "  $archive" checksums.txt | shasum -a 256 -c - &&
-  tar -xzf "$archive"
-./acalog --demo
-```
-
-On Linux, you can use `sha256sum -c -` in place of `shasum -a 256 -c -`. To run `acalog` from any directory, put the extracted binary somewhere on your `PATH`.
-
 ### Go
 
 Go 1.22 or later can install a tagged release:
@@ -67,6 +52,8 @@ acax --demo
 ```
 
 Go names the installed command `acax` after the repository. Use `acax` in place of `acalog` in the examples below.
+
+Prebuilt binaries for macOS and Linux are also available on [GitHub Releases](https://github.com/nitaking/acax/releases/latest).
 
 ## Quick start
 

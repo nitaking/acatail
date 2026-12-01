@@ -46,25 +46,6 @@ malt tap --refresh nitaking/tap
 malt upgrade acalog
 ```
 
-ビルド済みバイナリは macOS と Linux の両方で利用できます。各 OS 向けに `amd64` と `arm64` を配布しています。
-
-### GitHub Releases
-
-[GitHub Releases](https://github.com/nitaking/acax/releases/latest) から、お使いの環境向けのアーカイブと `checksums.txt` をダウンロードしてください。
-
-次は Apple Silicon Mac の例です。ダウンロード先で実行してください。
-
-```sh
-archive=acalog_darwin_arm64.tar.gz
-grep -F "  $archive" checksums.txt | shasum -a 256 -c - &&
-  tar -xzf "$archive"
-./acalog --demo
-```
-
-Linux で `shasum` がない場合は、検証に `sha256sum -c -` を使えます。
-
-`acalog` として起動するには、展開したファイルを `PATH` の通ったディレクトリに置きます。
-
 ### Go
 
 Go 1.22 以降では、バージョンを指定してインストールできます。
@@ -75,6 +56,8 @@ acax --demo
 ```
 
 Go で入れた場合は、リポジトリ名と同じ `acax` がコマンド名になります。以降の例では `acalog` を `acax` に読み替えてください。
+
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acax/releases/latest) からも取得できます。
 
 ## クイックスタート
 
