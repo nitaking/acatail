@@ -29,10 +29,17 @@ brew install nitaking/tap/acalog
 
 On Homebrew versions that require explicit tap trust, run `brew trust nitaking/tap` first.
 
-With [Malt](https://github.com/indaco/malt), use the same tap:
+On macOS, [Malt](https://github.com/indaco/malt) can install from the same [tap](https://github.com/nitaking/homebrew-tap):
 
 ```sh
 malt install nitaking/tap/acalog
+```
+
+Run `acalog --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:
+
+```sh
+malt tap --refresh nitaking/tap
+malt upgrade acalog
 ```
 
 ### GitHub Releases
@@ -110,4 +117,10 @@ mise exec -- go build -o acalog .
 ./acalog --demo
 ```
 
-To build the release archives locally, run `mise run release:build`. To publish, check out the commit already on `origin/main` and run `mise run release -- v0.2.1` with an unused version. The task runs tests and pushes the tag. GitHub Actions builds the four platform archives and publishes them with `checksums.txt`.
+### Releasing a new version
+
+Run `mise run release:build` to build the archives and checksums locally.
+
+1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/acax`.
+2. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes the four platform archives and `checksums.txt`.
+3. Update the release URLs and SHA-256 values in the [tap formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acalog.rb). This step is separate from the release workflow.

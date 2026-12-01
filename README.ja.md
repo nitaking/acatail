@@ -33,10 +33,17 @@ brew install nitaking/tap/acalog
 
 tap の信頼設定が必要なバージョンの Homebrew では、先に `brew trust nitaking/tap` を実行します。
 
-[Malt](https://github.com/indaco/malt) でも同じ tap からインストールできます。
+macOS では、[Malt](https://github.com/indaco/malt) でも同じ [tap](https://github.com/nitaking/homebrew-tap) からインストールできます。
 
 ```sh
 malt install nitaking/tap/acalog
+```
+
+`acalog --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
+
+```sh
+malt tap --refresh nitaking/tap
+malt upgrade acalog
 ```
 
 ビルド済みバイナリは macOS と Linux の両方で利用できます。各 OS 向けに `amd64` と `arm64` を配布しています。
@@ -182,4 +189,10 @@ mise exec -- go build -o acalog .
 ./acalog --demo
 ```
 
-手元で配布ファイルを作るには `mise run release:build` を実行します。公開するには `origin/main` と同じコミットで `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。
+### 新しいバージョンを公開する
+
+手元でアーカイブとチェックサムを作るには `mise run release:build` を実行します。
+
+1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acax` にタグを push できる権限が必要です。
+2. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。
+3. [tap の Formula](https://github.com/nitaking/homebrew-tap/blob/main/Formula/acalog.rb) にある配布先 URL と SHA-256 を更新します。この手順はリリースとは別に行います。
