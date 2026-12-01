@@ -12,6 +12,9 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 ### Changed
 - `--demo` now opens the full picker against a built-in sample Azure: two subscriptions, eight Container Apps, and twelve Jobs with execution history, failed runs, runs found only in saved logs, multi-container output, and JSON and SQL log entries. It takes the same code paths as a real Azure session.
 
+### Fixed
+- Install verification also runs for prerelease tags and when the Homebrew tap update fails. In those cases only the Homebrew check is skipped.
+
 ## [0.3.1] - 2026-12-01
 
 ### Added

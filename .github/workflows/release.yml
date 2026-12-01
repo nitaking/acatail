@@ -69,8 +69,12 @@ jobs:
           fi
           bash scripts/update-tap.sh "$TAG"
 
+  # Verify every published release, including prereleases and releases whose
+  # tap update failed. The Homebrew check runs only when the tap was updated.
   verify:
-    needs: tap
+    needs: [publish, tap]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     uses: ./.github/workflows/verify-install.yml
     with:
       tag: ${{ github.ref_name }}
+      homebrew: ${{ needs.tap.result == 'success' }}

@@ -9,12 +9,20 @@ on:
       tag:
         type: string
         required: true
+      homebrew:
+        description: Also install from the Homebrew tap, which has no formula for prereleases
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag to verify, such as v0.3.1
         type: string
         required: true
+      homebrew:
+        description: Also install from the Homebrew tap, which has no formula for prereleases
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -50,6 +58,7 @@ jobs:
       - run: bash scripts/check-version.sh "$RUNNER_TEMP/release/acatail" "$TAG"
 
   homebrew:
+    if: ${{ inputs.homebrew }}
     strategy:
       fail-fast: false
       matrix:
