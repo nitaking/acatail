@@ -4,6 +4,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Added
 - `--live-demo` opens one sample app's live logs, as `--demo` did before.
 - The README shows a recording of `acatail --demo`. `docs/demo.tape` records it again with VHS, and `ACATAIL_KEYCAST=1` shows the pressed keys in the recording.
@@ -68,7 +70,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 - Pretty-printed JSON and SQL views.
 - Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
 
-[Unreleased]: https://github.com/nitaking/acatail/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/nitaking/acatail/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/nitaking/acatail/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/nitaking/acatail/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/nitaking/acatail/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nitaking/acatail/compare/v0.1.0...v0.2.0
