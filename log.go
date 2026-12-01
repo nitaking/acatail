@@ -156,8 +156,9 @@ const (
 )
 
 type history struct {
-	entries []logEntry
-	bytes   int
+	entries  []logEntry
+	bytes    int
+	received int // excludes user-inserted markers
 }
 
 func entryBytes(e logEntry) int {
@@ -165,6 +166,9 @@ func entryBytes(e logEntry) int {
 }
 
 func (h *history) add(e logEntry) {
+	if !e.mark {
+		h.received++
+	}
 	h.entries = append(h.entries, e)
 	h.bytes += entryBytes(e)
 	for len(h.entries) > historyLines || h.bytes > historyBytes {

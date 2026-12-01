@@ -27,6 +27,7 @@ type viewer struct {
 	input         textinput.Model
 	searching     bool
 	inspector     *logInspector
+	help          *helpView
 	raw           bool
 	width, height int
 	received      bool
@@ -108,6 +109,9 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.WindowSizeMsg:
 		v.width, v.height = msg.Width, msg.Height
+		if v.help != nil {
+			v.help.resize(v.width, v.height)
+		}
 		v.input.Width = max(1, msg.Width-len(v.input.Prompt)-1)
 		if v.inspector != nil {
 			v.inspector.resize(v.width, v.height)
@@ -115,6 +119,21 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
 			return v, tea.Quit
+		}
+		if v.help != nil {
+			switch msg.String() {
+			case "esc", "?":
+				v.help = nil
+			default:
+				var cmd tea.Cmd
+				v.help.body, cmd = v.help.body.Update(msg)
+				return v, cmd
+			}
+			return v, nil
+		}
+		if msg.String() == "?" && !v.searching {
+			v.help = newHelp(v.width, v.height, logHelp)
+			return v, nil
 		}
 		if v.inspector != nil {
 			switch msg.String() {
@@ -236,6 +255,9 @@ func (v *viewer) matches(e logEntry, query string) bool {
 }
 
 func (v *viewer) View() string {
+	if v.help != nil {
+		return v.help.view()
+	}
 	if v.inspector != nil {
 		return v.inspector.view(v.inactive, v.embedded || v.backToList)
 	}
@@ -300,6 +322,9 @@ func (v *viewer) View() string {
 	if v.paused && !v.inactive && !v.searching {
 		help = "End Latest  " + help
 	}
+	if !v.searching {
+		help = "? Help  " + help
+	}
 	width := max(1, v.width)
 	if v.height < 4 {
 		return ansi.Truncate(header, width, "")
@@ -307,6 +332,14 @@ func (v *viewer) View() string {
 	lines := []string{header}
 	limit := v.height - 2
 	if v.searching {
+		limit--
+	}
+	if v.archived && v.ended && v.streamErr == nil && v.history.received > 0 && limit > 1 {
+		summary := fmt.Sprintf("Last %d days · %d console logs", savedLogDays, v.history.received)
+		if v.history.received >= historyLines {
+			summary = fmt.Sprintf("Query limit reached: %d logs · last %d days", historyLines, savedLogDays)
+		}
+		lines = append(lines, dimStyle.Render(summary))
 		limit--
 	}
 	if v.streamErr != nil && limit > 1 {
@@ -341,7 +374,7 @@ func (v *viewer) View() string {
 			case "ENDED":
 				empty = "Stream ended without logs."
 			case "HISTORY":
-				empty = "No saved console logs found for this execution (last 30 days)."
+				empty = fmt.Sprintf("0 saved console logs in the last %d days for this execution.", savedLogDays)
 			case "LOADING":
 				empty = "Loading saved console logs…"
 			default:

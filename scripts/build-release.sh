@@ -14,11 +14,15 @@ trap 'rm -rf "$build"' EXIT
 cd "$root"
 
 archives=()
+build_flags=(-trimpath)
+if [[ -n "${ACALOG_VERSION:-}" ]]; then
+  build_flags+=("-ldflags=-X main.releaseVersion=$ACALOG_VERSION")
+fi
 for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
   os="${target%/*}"
   arch="${target#*/}"
   archive="acalog_${os}_${arch}.tar.gz"
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -o "$build/acalog" .
+  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build "${build_flags[@]}" -o "$build/acalog" .
   tar -czf "$output/$archive" -C "$build" acalog
   archives+=("$archive")
 done

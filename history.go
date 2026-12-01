@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+const savedLogDays = 30
+
 type execution struct {
 	Name       string
 	Properties struct {
@@ -169,11 +171,11 @@ func jobConsoleLogs(o options, workspace jobWorkspace) string {
 	jobID := fmt.Sprintf("/subscriptions/%s/resourceGroups/%s/providers/Microsoft.App/jobs/%s", o.subscription, o.group, o.app)
 	environment := workspace.EnvironmentID[strings.LastIndex(workspace.EnvironmentID, "/")+1:]
 	return fmt.Sprintf(`ContainerAppConsoleLogs_CL
-| where TimeGenerated > ago(30d)
+| where TimeGenerated > ago(%[6]dd)
 | extend JobName=tostring(column_ifexists("ContainerJobName_s", "")), ResourceId=tostring(column_ifexists("_ResourceId", "")), LogEnvironment=tostring(column_ifexists("EnvironmentName_s", ""))
 | where JobName =~ %[1]q or (isempty(JobName) and ResourceId =~ %[2]q)
 | where ResourceId in~ (%[2]q, %[3]q) or (isempty(ResourceId) and isnotempty(LogEnvironment) and LogEnvironment in~ (%[4]q, %[5]q))
-| extend Replica=tostring(column_ifexists("ContainerGroupName_s", ""))`, o.app, jobID, workspace.EnvironmentID, environment, workspace.LogEnvName)
+| extend Replica=tostring(column_ifexists("ContainerGroupName_s", ""))`, o.app, jobID, workspace.EnvironmentID, environment, workspace.LogEnvName, savedLogDays)
 }
 
 func savedExecutionsQuery(o options, workspace jobWorkspace) string {

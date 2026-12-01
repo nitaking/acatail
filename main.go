@@ -7,11 +7,24 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	runtimeDebug "runtime/debug"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/pflag"
 )
+
+var releaseVersion string // set by the release build
+
+func version() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
+	if info, ok := runtimeDebug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
 
 type options struct {
 	app, group, subscription, revision, replica, container string
@@ -19,6 +32,7 @@ type options struct {
 	historyExecution                                       string
 	demo                                                   bool
 	job                                                    bool
+	showVersion                                            bool
 	cache                                                  *diskCache // nil in demo mode
 }
 
@@ -33,12 +47,35 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 	flags.StringVar(&o.container, "container", "", "Target container")
 	flags.StringVar(&o.initialQuery, "filter", "", "Show logs containing this text (case-insensitive)")
 	flags.BoolVar(&o.demo, "demo", false, "Try with sample logs without Azure CLI")
+	help := flags.BoolP("help", "h", false, "Show help")
+	flags.BoolVar(&o.showVersion, "version", false, "Print the installed version")
 	flags.Usage = func() {
-		fmt.Fprintln(output, "Usage: acalog [--filter text]                 Select an app interactively\n       acalog <app> -g <resource-group> [flags]\n       acalog --demo [--filter text]")
+		fmt.Fprintln(output, `acalog — Browse Azure Container Apps and Jobs console logs
+
+Usage: acalog [--filter text]
+       acalog <app> -g <resource-group> [flags]
+       acalog --demo [--filter text]
+
+Examples:
+  acalog --demo                              Try sample logs without Azure
+  acalog                                     Choose an app or job after az login
+  acalog my-app -g my-group --filter timeout   Open an app's logs directly
+
+In the interactive view, press ? for keyboard shortcuts.
+Saved job logs require Log Analytics.
+
+Flags:`)
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
 		return o, err
+	}
+	if *help {
+		flags.Usage()
+		return o, pflag.ErrHelp
+	}
+	if o.showVersion {
+		return o, nil
 	}
 	pickerFlags := 0
 	if flags.Changed("filter") {
@@ -88,6 +125,10 @@ func run(args []string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if o.showVersion {
+		fmt.Printf("acalog %s\n", version())
+		return nil
 	}
 	var az string
 	if !o.demo {

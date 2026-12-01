@@ -37,6 +37,60 @@ func TestOptions(t *testing.T) {
 	}
 }
 
+func TestHelpWithoutAzure(t *testing.T) {
+	// Arrange
+	var output strings.Builder
+	v := newViewer(options{initialQuery: "timeout"}, nil)
+	p := newPicker(context.Background(), "", options{})
+	helpKey := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}}
+
+	// Act
+	_, err := parseArgs([]string{"--help"}, &output)
+	v.Update(helpKey)
+	logHelp := v.View()
+	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	p.Update(helpKey)
+
+	// Assert
+	if err == nil || !strings.Contains(output.String(), "acalog --demo") || !strings.Contains(output.String(), "press ?") {
+		t.Fatalf("unexpected command help: %v\n%s", err, output.String())
+	}
+	if !strings.Contains(logHelp, "EVENT DETAILS") || v.help != nil || v.query != "timeout" {
+		t.Fatal("log help should close without changing the search")
+	}
+	if !strings.Contains(p.View(), "RESOURCE LISTS") {
+		t.Fatal("picker help should explain resource navigation")
+	}
+}
+
+func TestSavedLogsDistinguishEmptyFailureAndLimit(t *testing.T) {
+	// Arrange
+	newHistoryView := func() *viewer {
+		return newViewer(options{historyExecution: "batch-run"}, nil)
+	}
+	empty, failed, atLimit := newHistoryView(), newHistoryView(), newHistoryView()
+	events := make([]streamEvent, historyLines)
+	for i := range events {
+		events[i].entry = parseLog("saved console output")
+	}
+
+	// Act
+	empty.Update(streamBatch{ended: true})
+	failed.Update(streamBatch{ended: true, events: []streamEvent{{err: fmt.Errorf("workspace access denied")}}})
+	atLimit.Update(streamBatch{ended: true, events: events})
+
+	// Assert
+	if !strings.Contains(empty.View(), "0 saved console logs in the last 30 days") {
+		t.Fatalf("missing empty-result notice:\n%s", empty.View())
+	}
+	if screen := failed.View(); !strings.Contains(screen, "workspace access denied") || strings.Contains(screen, "0 saved") {
+		t.Fatalf("failed query should show its error, not an empty result:\n%s", screen)
+	}
+	if screen := atLimit.View(); !strings.Contains(screen, "Query limit reached: 1000 logs") || !strings.Contains(screen, "saved console output") {
+		t.Fatalf("limit notice should appear alongside the logs:\n%s", screen)
+	}
+}
+
 func TestParseLog(t *testing.T) {
 	for _, tt := range []struct {
 		line, timestamp, message string

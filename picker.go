@@ -77,6 +77,7 @@ type picker struct {
 	refreshing      bool // the current list shows saved rows while Azure is asked again
 	listErr         error
 	logView         *viewer
+	help            *helpView
 	stopLogs        func()
 	streaming       choice // row whose logs are shown in the right pane
 	logFocus        bool   // the right pane has keyboard focus
@@ -347,6 +348,9 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		p.width, p.height = msg.Width, msg.Height
+		if p.help != nil {
+			p.help.resize(p.width, p.height)
+		}
 		p.resizePickerInput()
 		p.resizeLogs()
 		return p, nil
@@ -363,6 +367,25 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return p, nil
+	}
+	if key, ok := msg.(tea.KeyMsg); ok {
+		if p.help != nil {
+			switch key.String() {
+			case "ctrl+c":
+				return p, tea.Quit
+			case "esc", "?":
+				p.help = nil
+				return p, nil
+			default:
+				var cmd tea.Cmd
+				p.help.body, cmd = p.help.body.Update(key)
+				return p, cmd
+			}
+		}
+		if key.String() == "?" && !(p.logFocus && p.logView != nil && p.logView.searching) {
+			p.help = newHelp(p.width, p.height, pickerHelp+logHelp)
+			return p, nil
+		}
 	}
 	var logCmd tea.Cmd
 	if p.logView != nil {
@@ -563,6 +586,9 @@ func (p *picker) matches() []choice {
 }
 
 func (p *picker) View() string {
+	if p.help != nil {
+		return p.help.view()
+	}
 	if !p.splitView() {
 		if p.logView != nil {
 			return p.logView.View()
@@ -710,6 +736,7 @@ func (p *picker) listLines(width int) []string {
 	if p.job.name != "" && !p.logFocus && !p.loading && !p.refreshing {
 		help = "F5 Refresh  " + help
 	}
+	help = "? Help  " + help
 	for len(lines) < p.height-1 {
 		lines = append(lines, "")
 	}

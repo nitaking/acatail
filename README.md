@@ -1,8 +1,8 @@
-# acalog
+# acalog — Azure Container Apps log viewer
 
 English · [日本語](README.ja.md)
 
-`acalog` lets you read Azure Container Apps and Jobs console logs in your terminal. If an overnight job fails, open its execution history, pick the run, and inspect the error.
+`acalog` is a terminal UI (TUI) for Azure Container Apps and Azure Container Apps Jobs logs. Follow live console logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
 [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
 
@@ -71,6 +71,8 @@ Live job logs require the Azure CLI `containerapp` extension. Saved job logs req
 
 ## Usage
 
+Run `acalog --help` for command-line options or `acalog --version` to check the installed version. Press `?` inside the app for keyboard shortcuts.
+
 Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App can also be opened directly:
 
 ```sh
@@ -95,6 +97,8 @@ In a job's execution history, move the cursor to preview that run's saved logs. 
 In the detail view, use `j`, `s`, or `v` to see the same entry as JSON, SQL, or raw text. Press Space or `u` to page down or up. Press `g` or `Shift+g` to jump to the beginning or end.
 
 The history view searches the last 30 days of saved console logs and loads up to 1,000 lines per execution. It can find executions missing from Azure's execution list if their console logs are still in the same Log Analytics workspace. Logs routed through Azure Monitor diagnostic settings are not supported by this history view.
+
+The view distinguishes a query that returned no logs from a query that failed or reached the 1,000-line limit.
 
 ## Development
 
