@@ -10,6 +10,8 @@
 
 `acatail` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
+![acatail --demo の操作：Container App のライブログ、ジョブの実行履歴の失敗だけへの絞り込み、失敗したクエリの SQL 表示](docs/demo.gif)
+
 - ライブログをログレベルやキーワードで絞り込めます。
 - Job の実行履歴から Log Analytics に保存されたログを開けます。
 - JSON と SQL を読みやすい形で表示できます。
@@ -106,7 +108,12 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 ## クイックスタート
 
-`acatail --demo` を実行すると、Azure に接続せずにサンプルログで操作を試せます。
+`acatail --demo` を実行すると、Azure に接続せずに操作を試せます。
+
+- サンプルのショップのサブスクリプション、Container Apps、12 個のジョブが表示されます。
+- ライブログの表示、実行履歴の閲覧、保存済みログの JSON や SQL の確認まで、実際と同じ画面で試せます。
+
+1 つのアプリのライブログだけを見るときは、`acatail --live-demo` を実行します。
 
 実際のログを見るには、[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) をインストールします。
 
@@ -220,6 +227,13 @@ mise exec -- go test ./...
 mise exec -- go build -o acatail .
 ./acatail --demo
 ```
+
+画面を変えたら、`docs/demo.gif` を撮り直します。
+
+1. [VHS](https://github.com/charmbracelet/vhs) をインストールします。
+2. 上の手順でビルドしたあと、`PATH="$PWD:$PATH" vhs docs/demo.tape` を実行します。
+
+録画にはデモのデータを使うので、Azure のアカウントは要りません。
 
 ### 新しいバージョンを公開する
 

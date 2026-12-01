@@ -854,6 +854,9 @@ func azureJSON[T any](ctx context.Context, az string, args ...string) (T, error)
 // azureOutput runs one Azure CLI call and reports whether a failure looks
 // like a transient network problem worth retrying.
 func azureOutput(ctx context.Context, az string, args ...string) ([]byte, bool, error) {
+	if az == demoAzure {
+		return demoAzureOutput(ctx, args)
+	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, az, append(args, "--output", "json", "--only-show-errors")...)

@@ -31,7 +31,7 @@ var (
 
 	badgeBase   = lipgloss.NewStyle().Bold(true).Padding(0, 1)
 	statusBadge = map[string]lipgloss.Color{
-		"LIVE": "35", "DEMO": "35", "HISTORY": "33", "PAUSED": "178",
+		"LIVE": "35", "HISTORY": "33", "PAUSED": "178",
 		"WAITING": "240", "LOADING": "240", "ENDED": "240", "ERROR": "160",
 	}
 
