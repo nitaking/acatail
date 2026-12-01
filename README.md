@@ -10,6 +10,8 @@ English · [日本語](README.ja.md)
 
 `acatail` is a terminal UI (TUI) for Azure Container Apps and Azure Container Apps Jobs logs. Follow live console logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
+![acatail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
+
 [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
 
 ## Comparison
@@ -102,7 +104,9 @@ Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https:/
 
 ## Quick start
 
-Run `acatail --demo` to explore with sample logs. To view your own logs, install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and sign in:
+Run `acatail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `acatail --live-demo` to go straight to one app's live logs.
+
+To view your own logs, install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and sign in:
 
 ```sh
 az login
@@ -152,6 +156,8 @@ mise exec -- go test ./...
 mise exec -- go build -o acatail .
 ./acatail --demo
 ```
+
+To record `docs/demo.gif` again after a UI change, install [VHS](https://github.com/charmbracelet/vhs) and run `PATH="$PWD:$PATH" vhs docs/demo.tape` after the build above. The recording uses the demo data, so it needs no Azure account.
 
 ### Releasing a new version
 

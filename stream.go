@@ -27,6 +27,9 @@ func sendEvent(ctx context.Context, events chan<- streamEvent, event streamEvent
 }
 
 func streamAzure(ctx context.Context, az string, args []string, events chan<- streamEvent) error {
+	if az == demoAzure {
+		return demoAzureStream(ctx, args, events)
+	}
 	cmd := exec.CommandContext(ctx, az, args...)
 	// Azure CLI prints JSON through Python; a pipe otherwise buffers live output.
 	cmd.Env = append(cmd.Environ(), "PYTHONUNBUFFERED=1")

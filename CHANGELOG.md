@@ -5,7 +5,12 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- `--live-demo` opens one sample app's live logs, as `--demo` did before.
+- The README shows a recording of `acatail --demo`. `docs/demo.tape` records it again with VHS, and `ACATAIL_KEYCAST=1` shows the pressed keys in the recording.
 - After each release, CI installs it from GitHub Releases, Homebrew, aqua, and `go install`, and checks that `acatail --version` matches the tag.
+
+### Changed
+- `--demo` now opens the full picker against a built-in sample Azure: two subscriptions, eight Container Apps, and twelve Jobs with execution history, failed runs, runs found only in saved logs, multi-container output, and JSON and SQL log entries. It takes the same code paths as a real Azure session.
 
 ## [0.3.1] - 2026-12-01
 

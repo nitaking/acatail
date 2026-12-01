@@ -24,13 +24,16 @@ func TestOptions(t *testing.T) {
 	if got := o.azureArgs(); !slices.Equal(got, want) {
 		t.Fatalf("Azure arguments = %q, want %q", got, want)
 	}
-	for _, args := range [][]string{{"-g", "prod"}, {"api"}, {"--demo", "api"}, {"--demo", "-g", "prod"}} {
+	for _, args := range [][]string{{"-g", "prod"}, {"api"}, {"--demo", "api"}, {"--demo", "-g", "prod"}, {"--demo", "--live-demo"}} {
 		if _, err := parseArgs(args, io.Discard); err == nil {
 			t.Errorf("parseArgs(%q) succeeded unexpectedly", args)
 		}
 	}
-	if demo, err := parseArgs([]string{"--demo"}, io.Discard); err != nil || !demo.demo {
-		t.Fatalf("demo = %+v, %v", demo, err)
+	if demo, err := parseArgs([]string{"--demo"}, io.Discard); err != nil || !demo.demo || demo.app != "" {
+		t.Fatalf("demo should open the picker: %+v, %v", demo, err)
+	}
+	if live, err := parseArgs([]string{"--live-demo", "--filter", "timeout"}, io.Discard); err != nil || live.app == "" || live.initialQuery != "timeout" {
+		t.Fatalf("live demo should open one app's logs: %+v, %v", live, err)
 	}
 	if picker, err := parseArgs(nil, io.Discard); err != nil || picker.app != "" || picker.demo {
 		t.Fatalf("interactive options = %+v, %v", picker, err)
@@ -145,7 +148,7 @@ func TestViewerFiltersAndPause(t *testing.T) {
 }
 
 func TestInitialFilter(t *testing.T) {
-	o, err := parseArgs([]string{"--demo", "--filter", "ORDERS"}, io.Discard)
+	o, err := parseArgs([]string{"--live-demo", "--filter", "ORDERS"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +264,7 @@ func TestPickerFilterAndBack(t *testing.T) {
 
 func TestJobPickerAndLogArgs(t *testing.T) {
 	// Arrange
-	p := newPicker(context.Background(), "", options{demo: true})
+	p := newPicker(context.Background(), "", options{})
 	defer p.closeLogs()
 	p.subscription, p.kind, p.loading = choice{name: "Production", id: "prod"}, "jobs", false
 	p.lists["jobs|prod"] = []choice{{name: "nightly", detail: "batch", containers: []string{"worker", "sidecar"}}}
@@ -297,7 +300,7 @@ func TestJobPickerAndLogArgs(t *testing.T) {
 
 func TestLivePickerShowsLogsInRightPane(t *testing.T) {
 	// Arrange
-	p := newPicker(context.Background(), "", options{demo: true})
+	p := newPicker(context.Background(), "", options{})
 	defer p.closeLogs()
 	p.subscription, p.kind, p.loading = choice{name: "Production", id: "prod"}, "apps", false
 	p.lists["apps|prod"] = []choice{{name: "api", detail: "frontend"}, {name: "worker", detail: "backend"}}

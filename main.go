@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	runtimeDebug "runtime/debug"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/pflag"
@@ -30,7 +29,8 @@ type options struct {
 	app, group, subscription, revision, replica, container string
 	initialQuery                                           string
 	historyExecution                                       string
-	demo                                                   bool
+	demo                                                   bool // browse generated Azure resources
+	liveDemo                                               bool // follow one generated app's live logs
 	job                                                    bool
 	showVersion                                            bool
 	cache                                                  *diskCache // nil in demo mode
@@ -46,7 +46,8 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 	flags.StringVar(&o.replica, "replica", "", "Target replica")
 	flags.StringVar(&o.container, "container", "", "Target container")
 	flags.StringVar(&o.initialQuery, "filter", "", "Show logs containing this text (case-insensitive)")
-	flags.BoolVar(&o.demo, "demo", false, "Try with sample logs without Azure CLI")
+	flags.BoolVar(&o.demo, "demo", false, "Browse sample apps, jobs and saved logs without Azure")
+	flags.BoolVar(&o.liveDemo, "live-demo", false, "Follow a sample app's live logs without Azure")
 	help := flags.BoolP("help", "h", false, "Show help")
 	flags.BoolVar(&o.showVersion, "version", false, "Print the installed version")
 	flags.Usage = func() {
@@ -54,11 +55,12 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 
 Usage: acatail [--filter text]
        acatail <app> -g <resource-group> [flags]
-       acatail --demo [--filter text]
+       acatail --demo | --live-demo [--filter text]
 
 Examples:
-  acatail --demo                              Try sample logs without Azure
-  acatail                                     Choose an app or job after az login
+  acatail --demo                                Browse sample apps and jobs without Azure
+  acatail --live-demo                           Follow a sample app's live logs without Azure
+  acatail                                       Choose an app or job after az login
   acatail my-app -g my-group --filter timeout   Open an app's logs directly
 
 In the interactive view, press ? for keyboard shortcuts.
@@ -81,18 +83,21 @@ Flags:`)
 	if flags.Changed("filter") {
 		pickerFlags++
 	}
-	if flags.NArg() == 0 {
-		if o.demo && flags.NFlag() == pickerFlags+1 {
-			o.app, o.group = "demo", "local"
-			return o, nil
-		}
-		if !flags.Changed("demo") && flags.NFlag() == pickerFlags {
-			return o, nil
+	demoFlags := 0
+	for _, name := range []string{"demo", "live-demo"} {
+		if flags.Changed(name) {
+			demoFlags++
 		}
 	}
-	if o.demo || flags.NArg() != 1 || flags.Arg(0) == "" || o.group == "" {
+	if flags.NArg() == 0 && flags.NFlag() == pickerFlags+demoFlags && demoFlags <= 1 {
+		if o.liveDemo {
+			o = liveDemoOptions(o)
+		}
+		return o, nil
+	}
+	if demoFlags > 0 || flags.NArg() != 1 || flags.Arg(0) == "" || o.group == "" {
 		flags.Usage()
-		return o, errors.New("specify an app and resource group, or use --demo with an optional --filter")
+		return o, errors.New("specify an app and resource group, or use --demo or --live-demo with an optional --filter")
 	}
 	o.app = flags.Arg(0)
 	return o, nil
@@ -130,8 +135,8 @@ func run(args []string) error {
 		fmt.Printf("acatail %s\n", version())
 		return nil
 	}
-	var az string
-	if !o.demo {
+	az := demoAzure
+	if !o.demo && !o.liveDemo {
 		o.cache = openCache()
 		az, err = exec.LookPath("az")
 		if err != nil {
@@ -143,16 +148,25 @@ func run(args []string) error {
 	if o.app == "" {
 		p := newPicker(ctx, az, o)
 		defer p.closeLogs()
-		_, err := tea.NewProgram(p, tea.WithAltScreen()).Run()
+		_, err := tea.NewProgram(withKeycast(p), tea.WithAltScreen()).Run()
 		return err
 	}
 	v, closeLogs := startLogs(ctx, az, o)
 	defer closeLogs()
-	_, err = tea.NewProgram(v, tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(withKeycast(v), tea.WithAltScreen()).Run()
 	if err != nil {
 		return err
 	}
 	return v.streamErr
+}
+
+// withKeycast shows pressed keys at the bottom when ACATAIL_KEYCAST=1, for
+// screen recordings.
+func withKeycast(m tea.Model) tea.Model {
+	if os.Getenv("ACATAIL_KEYCAST") != "1" {
+		return m
+	}
+	return &keycast{inner: m}
 }
 
 func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
@@ -160,18 +174,14 @@ func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
 	events := make(chan streamEvent, 128)
 	go func() {
 		defer close(events)
-		if o.demo {
-			streamDemo(ctx, events)
+		var err error
+		if o.historyExecution != "" {
+			err = streamHistory(ctx, az, o, events)
 		} else {
-			var err error
-			if o.historyExecution != "" {
-				err = streamHistory(ctx, az, o, events)
-			} else {
-				err = streamAzure(ctx, az, o.azureArgs(), events)
-			}
-			if err != nil {
-				sendEvent(ctx, events, streamEvent{err: err})
-			}
+			err = streamAzure(ctx, az, o.azureArgs(), events)
+		}
+		if err != nil {
+			sendEvent(ctx, events, streamEvent{err: err})
 		}
 	}()
 	return newViewer(o, events), cancel
@@ -181,28 +191,5 @@ func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "acatail:", terminalText(err.Error()))
 		os.Exit(1)
-	}
-}
-
-func streamDemo(ctx context.Context, events chan<- streamEvent) {
-	samples := []string{
-		`{"level":"info","message":"GET /health 200"}`,
-		`{"severity":"warning","message":"slow query (850 ms)","table":"orders"}`,
-		`{"level":"error","message":"database connection timeout"}`,
-		`plain text without a log level`,
-	}
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for i := 0; ; i++ {
-		e := parseLog(samples[i%len(samples)])
-		e.timestamp = time.Now().UTC().Format("15:04:05")
-		if !sendEvent(ctx, events, streamEvent{entry: e}) {
-			return
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
 	}
 }

@@ -15,7 +15,6 @@ var filters = []level{unknown, info, warn, failure}
 
 type viewer struct {
 	target        string
-	demo          bool
 	events        <-chan streamEvent
 	history       history
 	snapshot      []logEntry
@@ -52,7 +51,7 @@ func newViewer(o options, events <-chan streamEvent) *viewer {
 		target = o.historyExecution
 	}
 	return &viewer{
-		target: terminalText(target), demo: o.demo, events: events,
+		target: terminalText(target), events: events,
 		query: strings.TrimSpace(terminalText(o.initialQuery)), input: input, width: 80, height: 24, archived: o.historyExecution != "",
 	}
 }
@@ -271,8 +270,6 @@ func (v *viewer) View() string {
 		status = "LOADING"
 	case v.ended:
 		status = "ENDED"
-	case v.demo:
-		status = "DEMO"
 	case !v.received:
 		status = "WAITING"
 	}
