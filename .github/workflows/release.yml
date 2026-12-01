@@ -34,6 +34,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
           name: release-assets
@@ -44,11 +45,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          flags=(--verify-tag --generate-notes)
+          flags=(--verify-tag)
           if [[ "$TAG" == *-* ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$TAG" "${flags[@]}" dist/acatail_*.tar.gz dist/checksums.txt
+          bash scripts/release-notes.sh "$TAG" > notes.md
+          gh release create "$TAG" "${flags[@]}" --title "acatail $TAG" --notes-file notes.md dist/acatail_*.tar.gz dist/checksums.txt
 
   tap:
     needs: publish

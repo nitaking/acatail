@@ -2,6 +2,10 @@
 
 [English](README.md) · 日本語
 
+[![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
+[![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
+
 `acatail` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
 - ライブログをログレベルやキーワードで絞り込めます。
@@ -220,5 +224,6 @@ mise exec -- go build -o acatail .
 手元でアーカイブとチェックサムを作るには `mise run release:build` を実行します。
 
 1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acatail` にタグを push できる権限が必要です。
-2. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開します。
-3. ワークフローはリリースの `checksums.txt` から Homebrew の Formula を生成し、[tap](https://github.com/nitaking/homebrew-tap) にコミットします。この手順には、tap への書き込み権限を持つトークンをリポジトリの Secret `HOMEBREW_TAP_TOKEN` に登録しておく必要があります。未登録の場合は、リリース公開後に手元で `mise run tap -- v0.2.1` を実行します。`gh` のログインを使って同じ更新を行います。
+2. `CHANGELOG.md` に `## [0.2.1] - YYYY-MM-DD` の節を追加してコミットします。リリースノートはこの節から作られ、節がないとワークフローは失敗します。
+3. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開し、変更履歴の節をリリースノートにします。
+4. ワークフローはリリースの `checksums.txt` から Homebrew の Formula を生成し、[tap](https://github.com/nitaking/homebrew-tap) にコミットします。この手順には、tap への書き込み権限を持つトークンをリポジトリの Secret `HOMEBREW_TAP_TOKEN` に登録しておく必要があります。未登録の場合は、リリース公開後に手元で `mise run tap -- v0.2.1` を実行します。`gh` のログインを使って同じ更新を行います。

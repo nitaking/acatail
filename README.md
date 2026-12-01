@@ -2,6 +2,10 @@
 
 English · [日本語](README.ja.md)
 
+[![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
+[![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
+
 `acatail` is a terminal UI (TUI) for Azure Container Apps and Azure Container Apps Jobs logs. Follow live console logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
 [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
@@ -152,5 +156,6 @@ mise exec -- go build -o acatail .
 Run `mise run release:build` to build the archives and checksums locally.
 
 1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/acatail`.
-2. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes the four platform archives and `checksums.txt`.
-3. The workflow renders the Homebrew formula from the release's `checksums.txt` and commits it to the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published; it does the same update with your `gh` login.
+2. Add a `## [0.2.1] - YYYY-MM-DD` section to `CHANGELOG.md` and commit it. The release notes come from that section, and the workflow fails if it is missing.
+3. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes the four platform archives and `checksums.txt` with the changelog section as the release notes.
+4. The workflow renders the Homebrew formula from the release's `checksums.txt` and commits it to the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published; it does the same update with your `gh` login.

@@ -6,6 +6,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ### Added
 - Install instructions for aqua, using the registry in `aqua/registry.yaml`.
+- GitHub Release notes are taken from the matching section of this changelog.
+- Release, CI, and Go Reference badges in the README.
 - The release workflow updates the Homebrew tap formula when `HOMEBREW_TAP_TOKEN` is configured.
 
 ### Changed
