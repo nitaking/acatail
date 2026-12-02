@@ -12,7 +12,7 @@ English · [日本語](README.ja.md)
 
 ![acatail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
 
-[Features](#features) · [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
+[Features](#features) · [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Security and privacy](#security-and-privacy) · [Development](#development)
 
 ## Features
 
@@ -157,6 +157,16 @@ In the detail view, use `j`, `s`, or `v` to see the same entry as JSON, SQL, or 
 The history view searches the last 30 days of saved console logs and loads up to 1,000 lines per execution. It can find executions missing from Azure's execution list if their console logs are still in the same Log Analytics workspace. Logs routed through Azure Monitor diagnostic settings are not supported by this history view.
 
 The view distinguishes a query that returned no logs from a query that failed or reached the 1,000-line limit.
+
+## Security and privacy
+
+acatail reads from Azure; it never changes your resources.
+
+- **Credentials.** acatail runs the Azure CLI you are signed in to and has no credentials of its own. It can see only what your `az login` account can see.
+- **Azure commands.** It runs read-only commands: `account list`, `containerapp list`, `containerapp job list`, `containerapp job show`, `containerapp env show`, `containerapp logs show`, `containerapp job logs show`, `containerapp job execution list`, and `monitor log-analytics query`.
+- **Network.** Besides Azure, acatail contacts only GitHub: once a day to check for a newer release, and when you run `acatail upgrade`. Set `ACATAIL_NO_UPDATE_CHECK=1` to stop the daily check. There is no telemetry.
+- **Local files.** To show lists quickly, acatail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk.
+- **Releases.** Release archives come with SHA-256 checksums and build provenance attestations. See [SECURITY.md](SECURITY.md) to verify a download or report a vulnerability.
 
 ## Development
 

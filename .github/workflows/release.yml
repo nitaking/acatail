@@ -11,6 +11,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -22,6 +26,10 @@ jobs:
           ACATAIL_VERSION: ${{ github.ref_name }}
       - run: sha256sum -c checksums.txt
         working-directory: dist
+      # Lets users check, with gh attestation verify, that an archive was built here.
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/acatail_*.tar.gz
       - uses: actions/upload-artifact@v6
         with:
           name: release-assets

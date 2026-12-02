@@ -12,7 +12,7 @@
 
 ![acatail --demo の操作：Container App のライブログ、ジョブの実行履歴の失敗だけへの絞り込み、失敗したクエリの SQL 表示](docs/demo.gif)
 
-[主な機能](#主な機能) · [比較](#類似ツールとの比較) · [インストール](#インストール) · [クイックスタート](#クイックスタート) · [使い方](#使い方) · [開発](#開発)
+[主な機能](#主な機能) · [比較](#類似ツールとの比較) · [インストール](#インストール) · [クイックスタート](#クイックスタート) · [使い方](#使い方) · [セキュリティとプライバシー](#セキュリティとプライバシー) · [開発](#開発)
 
 ## 主な機能
 
@@ -224,6 +224,16 @@ MacBook などで専用キーがない場合は、`Space` で次のページ、`
 | JSON の項目名 | 青 |
 | 実行履歴の `[コンテナ名]` | コンテナ名ごとに決まった色。赤はエラーと紛らわしいので使わない |
 | 実行の状態 | `Succeeded` は緑、`Failed` は赤、`Running` は青 |
+
+## セキュリティとプライバシー
+
+acatail は Azure から読み取るだけで、リソースを変更しません。
+
+- **資格情報**：acatail はサインイン済みの Azure CLI を呼び出すだけで、独自の資格情報を持ちません。見えるのは、`az login` したアカウントが見られる範囲だけです。
+- **実行する Azure のコマンド**：読み取りのコマンドだけです。`account list`、`containerapp list`、`containerapp job list`、`containerapp job show`、`containerapp env show`、`containerapp logs show`、`containerapp job logs show`、`containerapp job execution list`、`monitor log-analytics query` を使います。
+- **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`acatail upgrade` を実行したときに通信します。毎日の確認は `ACATAIL_NO_UPDATE_CHECK=1` で止められます。テレメトリは送りません。
+- **手元に保存するもの**：一覧をすぐ表示するために、リソース名、ID、Log Analytics ワークスペースの ID をユーザーのキャッシュディレクトリに保存します。本人しか読めない権限で保存します。ログの中身はディスクに保存しません。
+- **リリース**：リリースのアーカイブには、SHA-256 のチェックサムとビルドの来歴の証明（attestation）が付いています。ダウンロードした物の確かめ方と脆弱性の報告先は [SECURITY.md](SECURITY.md) にあります。
 
 ## 開発
 
