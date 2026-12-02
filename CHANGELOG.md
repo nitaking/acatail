@@ -4,6 +4,15 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- `y` copies the selected log, or the JSON, SQL, or raw text shown in its details.
+- `p` copies the selected log and up to 50 matching logs before it as a Markdown prompt for an AI agent, with the app or job, resource group, subscription, execution, and active filters.
+- `w` saves the logs that match the level and search to a file in the current directory.
+- `Ctrl+S` copies a screenshot of the screen to the clipboard as a PNG image. Without a clipboard, such as over SSH, it saves the image to a file.
+- `o` in a log view, and `Ctrl+O` in the lists, open the app, job, or subscription in the Azure portal. A job execution opens its job, because the portal has no documented link to a single execution.
+- `--job` opens a job's live logs directly, and `--execution` opens the saved logs of one execution.
+- `mise run demo` and `mise run dev` build acatail and run it.
+
 ### Changed
 - Building acatail from source, including `go install`, needs Go 1.26 or later instead of Go 1.22. Go 1.26 is the oldest release the Go team still supports.
 - Updated dependencies: bubbletea 1.3.10, bubbles 1.0.0, lipgloss 1.1.0, and x/ansi 0.12.0.

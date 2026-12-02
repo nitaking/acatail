@@ -316,6 +316,7 @@ func (p *picker) openSavedLogs(run choice) tea.Cmd {
 	if saved, ok := p.previews[run.name]; ok {
 		p.closeLogs()
 		p.logView = newViewer(o, nil)
+		p.logView.az = p.az
 		p.logView.history, p.logView.ended, p.logView.received = saved, true, len(saved.entries) != 0
 		p.logView.embedded, p.logView.inactive = true, true
 		p.logView.paneKeys = "z Expand  "
@@ -459,6 +460,10 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "f5":
 			if p.job.name != "" {
 				return p, p.refreshChoices()
+			}
+		case "ctrl+o":
+			if target, ok := p.portalTarget(); ok {
+				return p, openPortal(p.ctx, p.az, target)
 			}
 		case "tab":
 			if p.logView != nil && p.splitView() {
@@ -889,4 +894,24 @@ func isTransientAzureError(stderr string) bool {
 		}
 	}
 	return false
+}
+
+// portalTarget is the Azure resource for the selected row: a subscription, an
+// app or job, or the job of a selected execution.
+func (p *picker) portalTarget() (portalTarget, bool) {
+	rows := p.matches()
+	switch {
+	case p.subscription.id == "":
+		if p.selected < len(rows) {
+			return portalTarget{subscription: rows[p.selected].id}, true
+		}
+	case p.job.name != "":
+		return portalTarget{subscription: p.subscription.id, group: p.job.detail, name: p.job.name, job: true}, true
+	case p.kind == "":
+		return portalTarget{subscription: p.subscription.id}, true
+	case p.kind != "" && p.selected < len(rows):
+		row := rows[p.selected]
+		return portalTarget{subscription: p.subscription.id, group: row.detail, name: row.name, job: p.kind == "jobs"}, true
+	}
+	return portalTarget{}, false
 }

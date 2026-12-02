@@ -13,17 +13,25 @@ f           Cycle through log levels
 Space       Pause or resume the live view
 End         Return to the latest logs
 j / s / v   Inspect JSON, inspect SQL, or show raw output
+y           Copy the selected log
+p           Copy the selected log as a prompt for an AI agent
+w           Save the matching logs to a file
+o           Open the app or job in the Azure portal
 m           Insert a time marker
 q           Quit from the log view
 
 EVENT DETAILS
 j / s / v   Switch formats for an event opened with Enter
+y           Copy the shown JSON, SQL or raw text
 ↑ / ↓       Scroll the details
 Space / u   Page down or up
 g / G       Jump to the start or end
 ← / →       Browse events when opened with j or s
 Esc         Return to the log
 z           Expand details when using split panes
+
+ANYWHERE
+Ctrl+S      Copy a screenshot to the clipboard
 `
 
 const pickerHelp = `RESOURCE LISTS
@@ -33,6 +41,7 @@ Enter       Select the resource or focus the saved logs
 Tab         Switch between the list and logs
 F2          Open execution history for the selected job
 F5          Refresh the execution list
+Ctrl+O      Open the selected item in the Azure portal
 Esc         Clear the list filter or go back
 
 JOB LOGS

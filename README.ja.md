@@ -22,6 +22,8 @@
 - ログレベルやキーワードで絞り込めます。
 - 長いログを、整形した JSON、SQL、元のテキストで読めます。
 - 複数コンテナの Job では、コンテナを切り替えられます。
+- ログのコピー、AI エージェント向けプロンプトとしてのコピー、ファイルへの保存、画面のスクリーンショットのコピーができます。
+- 選んでいるアプリ、Job、サブスクリプションを Azure portal で開けます。
 - `acatail --demo` で、Azure なしで試せます。
 
 ## 類似ツールとの比較
@@ -173,10 +175,12 @@ Terraform などで同じ環境に同名の Job を作り直しても、Log Anal
 
 履歴のログ画面では、取得結果が0件だった場合、取得に失敗した場合、1,000行の上限に達した場合を区別して表示します。
 
-アプリ名とリソースグループが分かっていれば、一覧を開かずに直接指定できます。
+アプリ名とリソースグループが分かっていれば、一覧を開かずに直接指定できます。Job は `--job` でライブログを、`--execution` で指定した実行の保存済みログを開きます。
 
 ```sh
 acatail my-app -g my-resource-group
+acatail my-job -g my-resource-group --job
+acatail my-job -g my-resource-group --execution my-job-x1y2z3
 ```
 
 探したい言葉が分かっているときは、`--filter` を付けると起動時から絞り込めます。画面を開いた後も `/` で変更し、Esc で解除できます。
@@ -197,9 +201,14 @@ acatail my-app -g my-resource-group --filter 'connection timeout'
 | `s` | JSON ログに含まれる SQL を開く |
 | `j` | JSON ログを整形して開く |
 | `m` | 現在時刻の区切り線を入れる。デプロイや再実行の前後を見分けるのに使う |
+| `y` | 選択中のログをコピーする。詳細では、表示中の JSON、SQL、元のテキストをコピーする |
+| `p` | 選択中のログと、その前の該当ログ最大50件を、AI エージェント向けの Markdown のプロンプトとしてコピーする |
+| `w` | 絞り込みと検索に合うログを、カレントディレクトリの `acatail-<名前>-<時刻>.log` に保存する |
+| `o` / `Ctrl+O` | アプリまたは Job を Azure portal で開く。一覧では `Ctrl+O` を使う。実行を選んでいるときは、その Job を開く |
+| `Ctrl+S` | 画面のスクリーンショットを PNG 画像としてクリップボードにコピーする |
 | `q` | 終了する |
 
-絞り込みと検索は受信済みのログにも適用されます。履歴は直近最大 1,000 行をメモリに保持し、ファイルには保存しません。
+絞り込みと検索は受信済みのログにも適用されます。履歴は直近最大 1,000 行をメモリに保持し、`w` を押したとき以外はファイルに保存しません。
 
 表示対象は一度に 1 リビジョン・1 レプリカ・1 コンテナです。特定の対象を選ぶには `--revision`、`--replica`、`--container` を指定します。既定以外のサブスクリプションを使うには `--subscription` を指定します。
 
@@ -230,9 +239,9 @@ MacBook などで専用キーがない場合は、`Space` で次のページ、`
 acatail は Azure から読み取るだけで、リソースを変更しません。
 
 - **資格情報**：acatail はサインイン済みの Azure CLI を呼び出すだけで、独自の資格情報を持ちません。見えるのは、`az login` したアカウントが見られる範囲だけです。
-- **実行する Azure のコマンド**：読み取りのコマンドだけです。`account list`、`containerapp list`、`containerapp job list`、`containerapp job show`、`containerapp env show`、`containerapp logs show`、`containerapp job logs show`、`containerapp job execution list`、`monitor log-analytics query` を使います。
+- **実行する Azure のコマンド**：読み取りのコマンドだけです。`account list`、`account show`、`containerapp list`、`containerapp job list`、`containerapp job show`、`containerapp env show`、`containerapp logs show`、`containerapp job logs show`、`containerapp job execution list`、`monitor log-analytics query` を使います。
 - **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`acatail upgrade` を実行したときに通信します。毎日の確認は `ACATAIL_NO_UPDATE_CHECK=1` で止められます。テレメトリは送りません。
-- **手元に保存するもの**：一覧をすぐ表示するために、リソース名、ID、Log Analytics ワークスペースの ID をユーザーのキャッシュディレクトリに保存します。本人しか読めない権限で保存します。ログの中身はディスクに保存しません。
+- **手元に保存するもの**：一覧をすぐ表示するために、リソース名、ID、Log Analytics ワークスペースの ID をユーザーのキャッシュディレクトリに保存します。本人しか読めない権限で保存します。ログの中身は、`w` を押したとき以外はディスクに保存しません。スクリーンショットは、SSH 越しなどでクリップボードを使えないときだけファイルに保存します。
 - **リリース**：リリースのアーカイブには、SHA-256 のチェックサムとビルドの来歴の証明（attestation）が付いています。ダウンロードした物の確かめ方と脆弱性の報告先は [SECURITY.md](SECURITY.md) にあります。
 
 ## 開発
@@ -242,9 +251,10 @@ acatail は Azure から読み取るだけで、リソースを変更しませ�
 ```sh
 mise install
 mise exec -- go test ./...
-mise exec -- go build -o acatail .
-./acatail --demo
+mise run demo
 ```
+
+`mise run demo` はビルドしてデモを開きます。`mise run dev` はビルドして Azure に対して起動します。引数は `--` の後ろに書きます（例：`mise run dev -- my-app -g my-group`）。
 
 画面を変えたら、`docs/demo.gif` を撮り直します。
 

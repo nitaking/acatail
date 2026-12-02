@@ -46,6 +46,8 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 	flags.StringVar(&o.revision, "revision", "", "Target revision")
 	flags.StringVar(&o.replica, "replica", "", "Target replica")
 	flags.StringVar(&o.container, "container", "", "Target container")
+	flags.BoolVar(&o.job, "job", false, "Open a Container Apps job's live logs instead of an app's")
+	flags.StringVar(&o.historyExecution, "execution", "", "Open the saved logs of this job execution")
 	flags.StringVar(&o.initialQuery, "filter", "", "Show logs containing this text (case-insensitive)")
 	flags.BoolVar(&o.demo, "demo", false, "Browse sample apps, jobs and saved logs without Azure")
 	flags.BoolVar(&o.liveDemo, "live-demo", false, "Follow a sample app's live logs without Azure")
@@ -56,6 +58,7 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 
 Usage: acatail [--filter text]
        acatail <app> -g <resource-group> [flags]
+       acatail <job> -g <resource-group> --job [--execution name] [flags]
        acatail --demo | --live-demo [--filter text]
        acatail upgrade
 
@@ -64,6 +67,8 @@ Examples:
   acatail --live-demo                           Follow a sample app's live logs without Azure
   acatail                                       Choose an app or job after az login
   acatail my-app -g my-group --filter timeout   Open an app's logs directly
+  acatail my-job -g my-group --execution my-job-x1y2z3
+                                                Open a job execution's saved logs
   acatail upgrade                               Upgrade a binary installed from GitHub Releases
 
 In the interactive view, press ? for keyboard shortcuts.
@@ -107,6 +112,9 @@ Flags:`)
 		return o, errors.New("specify an app and resource group, or use --demo or --live-demo with an optional --filter")
 	}
 	o.app = flags.Arg(0)
+	if o.historyExecution != "" {
+		o.job = true
+	}
 	return o, nil
 }
 
@@ -165,12 +173,18 @@ func run(args []string) error {
 	if o.app == "" {
 		p := newPicker(ctx, az, o)
 		defer p.closeLogs()
-		_, err := tea.NewProgram(withKeycast(p), tea.WithAltScreen()).Run()
+		_, err := tea.NewProgram(withKeycast(withShell(p)), tea.WithAltScreen()).Run()
 		return err
+	}
+	if o.historyExecution != "" && !subscriptionGUID.MatchString(o.subscription) {
+		// Saved-log queries match the job's resource ID, which needs the subscription ID.
+		if o.subscription, err = subscriptionID(ctx, az, o.subscription); err != nil {
+			return fmt.Errorf("find subscription: %w", err)
+		}
 	}
 	v, closeLogs := startLogs(ctx, az, o)
 	defer closeLogs()
-	_, err = tea.NewProgram(withKeycast(v), tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(withKeycast(withShell(v)), tea.WithAltScreen()).Run()
 	if err != nil {
 		return err
 	}
@@ -201,7 +215,9 @@ func startLogs(ctx context.Context, az string, o options) (*viewer, func()) {
 			sendEvent(ctx, events, streamEvent{err: err})
 		}
 	}()
-	return newViewer(o, events), cancel
+	v := newViewer(o, events)
+	v.az = az
+	return v, cancel
 }
 
 func main() {
