@@ -30,7 +30,7 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/acatail_*.tar.gz
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: release-assets
           path: dist/
