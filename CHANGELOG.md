@@ -4,6 +4,10 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- Building acatail from source, including `go install`, needs Go 1.24.2 or later instead of Go 1.22.
+- Updated dependencies: bubbletea 1.3.10, bubbles 1.0.0, lipgloss 1.1.0, and x/ansi 0.12.0.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
