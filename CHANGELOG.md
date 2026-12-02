@@ -4,6 +4,16 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+- acatail checks GitHub for a newer release once a day and, when you quit, prints the upgrade command for the way it was installed (Homebrew, Malt, aqua, `go install`, or a release binary). Demo mode and development builds skip the check, and `ACATAIL_NO_UPDATE_CHECK=1` turns it off.
+- `acatail upgrade` replaces a binary installed from GitHub Releases with the latest release after verifying it against `checksums.txt`. Binaries installed by a package manager are left to that manager.
+- The job execution history shows each run's duration, and the preview shows its start time, finish time, and duration. Runs found only in saved logs show times from their first and last log, marked with `~`.
+- Release archives carry build provenance attestations, which `gh attestation verify` can check.
+- The README has a Features section and a Security and privacy section, and `SECURITY.md` explains how to report a vulnerability.
+- CI runs `govulncheck` on every change and weekly, and Dependabot proposes updates to Go modules and GitHub Actions.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
@@ -70,7 +80,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 - Pretty-printed JSON and SQL views.
 - Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
 
-[Unreleased]: https://github.com/nitaking/acatail/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/nitaking/acatail/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/nitaking/acatail/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/nitaking/acatail/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/nitaking/acatail/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/nitaking/acatail/compare/v0.2.0...v0.3.0
