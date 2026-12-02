@@ -95,11 +95,11 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.5.0
+    ref: v0.6.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail@v0.5.0
+  - name: nitaking/acatail@v0.6.0
     registry: acatail
 ```
 
@@ -112,7 +112,7 @@ If you use aqua's policy feature, allow the `acatail` registry in your policy fi
 
 ### Other options
 
-Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail@v0.5.0`; the module builds with Go 1.26 or later.
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail@v0.6.0`; the module builds with Go 1.26 or later.
 
 ## Quick start
 
