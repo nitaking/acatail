@@ -12,7 +12,17 @@ English · [日本語](README.ja.md)
 
 ![acatail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
 
-[Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
+[Features](#features) · [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Development](#development)
+
+## Features
+
+- **Live logs** for Container Apps and Jobs, with pause and jump-to-latest.
+- **Job execution history** with saved-log previews from Log Analytics — no KQL.
+- **Runs missing from Azure's execution list**, found from logs still in Log Analytics (last 30 days).
+- **Filtering** by log level or text.
+- **Long entries** shown as formatted JSON, SQL, or raw text.
+- **Container switching** in multi-container jobs.
+- **Demo mode** (`acatail --demo`) to try it without Azure.
 
 ## Comparison
 
