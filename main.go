@@ -145,6 +145,13 @@ func run(args []string) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	// Printed after the TUI closes, so the notice stays on the terminal.
+	update := checkForUpdate(ctx, o.cache, version(), latestReleaseURL)
+	defer func() {
+		if notice := <-update; notice != "" {
+			fmt.Fprintln(os.Stderr, notice)
+		}
+	}()
 	if o.app == "" {
 		p := newPicker(ctx, az, o)
 		defer p.closeLogs()
