@@ -145,7 +145,7 @@ func (j demoJob) logs(run demoRun, now time.Time) []demoRow {
 		return g.rows
 	}
 	steps := 6 + g.r.IntN(30)
-	for i := 0; i < steps; i++ {
+	for i := range steps {
 		g.jobStep(j, i)
 	}
 	g.finishJob(j, run.status == "Failed")

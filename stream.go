@@ -106,7 +106,7 @@ func (s *stderrTail) Write(p []byte) (int, error) {
 // WARNING lines even with --only-show-errors, and they would hide the real ERROR.
 func azureDiagnostic(stderr string) string {
 	var kept []string
-	for _, line := range strings.Split(stderr, "\n") {
+	for line := range strings.SplitSeq(stderr, "\n") {
 		line = strings.TrimSpace(line)
 		// An unexpected CLI failure prints a Python traceback after the real
 		// error; the traceback says nothing useful to a log viewer user.
