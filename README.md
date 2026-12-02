@@ -22,6 +22,8 @@ English · [日本語](README.ja.md)
 - **Filtering** by log level or text.
 - **Long entries** shown as formatted JSON, SQL, or raw text.
 - **Container switching** in multi-container jobs.
+- **Sharing**: copy a log, copy it as a prompt for an AI agent, save the matching logs to a file, or copy a screenshot of the screen.
+- **Azure portal links** for the selected app, job, or subscription.
 - **Demo mode** (`acatail --demo`) to try it without Azure.
 
 ## Comparison
@@ -131,11 +133,15 @@ Run `acatail --help` for command-line options or `acatail --version` to check th
 
 Once a day, acatail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `acatail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
 
-Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App can also be opened directly:
+Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App, a job, or a job execution can also be opened directly:
 
 ```sh
 acatail my-app -g my-resource-group --filter 'connection timeout'
+acatail my-job -g my-resource-group --job
+acatail my-job -g my-resource-group --execution my-job-x1y2z3
 ```
+
+`--job` follows a job's live logs, and `--execution` opens the saved logs of one execution.
 
 In a job's execution history, move the cursor to preview that run's saved logs. Press Enter to move to the log pane. From there, use the arrow keys to select a log entry and Enter to open its details.
 
@@ -150,6 +156,13 @@ In a job's execution history, move the cursor to preview that run's saved logs. 
 | `Space` / `End` | Pause or resume the view; jump back to the latest logs |
 | `j` / `s` / `v` | View indented JSON, read the log's SQL field, or show the original log text |
 | `z` | Toggle full-width display for saved logs or their details |
+| `b` | Return focus to the execution list from saved logs |
+| `m` | Insert a line with the current time, to tell logs before and after a deploy or retry |
+| `y` | Copy the selected log, or the JSON, SQL, or raw text shown in its details |
+| `p` | Copy the selected log and the 50 matching logs before it as a Markdown prompt for an AI agent |
+| `w` | Save the logs that match the level and search to `acatail-<name>-<time>.log` in the current directory |
+| `o` / `Ctrl+O` | Open the app or job in the Azure portal; `Ctrl+O` works in the lists. A job execution opens its job |
+| `Ctrl+S` | Copy a screenshot of the screen to the clipboard as a PNG image |
 | `Esc` / `q` | Go back or clear the active filter; quit from the log pane with `q` |
 
 In the detail view, use `j`, `s`, or `v` to see the same entry as JSON, SQL, or raw text. Press Space or `u` to page down or up. Press `g` or `Shift+g` to jump to the beginning or end.
@@ -163,9 +176,9 @@ The view distinguishes a query that returned no logs from a query that failed or
 acatail reads from Azure; it never changes your resources.
 
 - **Credentials.** acatail runs the Azure CLI you are signed in to and has no credentials of its own. It can see only what your `az login` account can see.
-- **Azure commands.** It runs read-only commands: `account list`, `containerapp list`, `containerapp job list`, `containerapp job show`, `containerapp env show`, `containerapp logs show`, `containerapp job logs show`, `containerapp job execution list`, and `monitor log-analytics query`.
+- **Azure commands.** It runs read-only commands: `account list`, `account show`, `containerapp list`, `containerapp job list`, `containerapp job show`, `containerapp env show`, `containerapp logs show`, `containerapp job logs show`, `containerapp job execution list`, and `monitor log-analytics query`.
 - **Network.** Besides Azure, acatail contacts only GitHub: once a day to check for a newer release, and when you run `acatail upgrade`. Set `ACATAIL_NO_UPDATE_CHECK=1` to stop the daily check. There is no telemetry.
-- **Local files.** To show lists quickly, acatail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk.
+- **Local files.** To show lists quickly, acatail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk unless you press `w`. A screenshot is saved to a file only when the clipboard is unavailable, such as over SSH.
 - **Releases.** Release archives come with SHA-256 checksums and build provenance attestations. See [SECURITY.md](SECURITY.md) to verify a download or report a vulnerability.
 
 ## Development
@@ -175,9 +188,10 @@ Use [mise](https://mise.jdx.dev/) to install the Go version pinned in `mise.toml
 ```sh
 mise install
 mise exec -- go test ./...
-mise exec -- go build -o acatail .
-./acatail --demo
+mise run demo
 ```
+
+`mise run demo` builds acatail and opens the demo. `mise run dev` builds it and runs it against Azure; pass arguments after `--`, as in `mise run dev -- my-app -g my-group`.
 
 To record `docs/demo.gif` again after a UI change, install [VHS](https://github.com/charmbracelet/vhs) and run `PATH="$PWD:$PATH" vhs docs/demo.tape` after the build above. The recording uses the demo data, so it needs no Azure account.
 

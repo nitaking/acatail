@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -38,6 +39,9 @@ type viewer struct {
 	embedded      bool   // shown in the right pane next to the picker list
 	paneKeys      string // extra keys the picker handles for this pane
 	inactive      bool   // the picker list has keyboard focus
+	az            string
+	portal        portalTarget
+	name          string // used in the names of saved log files
 }
 
 func newViewer(o options, events <-chan streamEvent) *viewer {
@@ -51,7 +55,12 @@ func newViewer(o options, events <-chan streamEvent) *viewer {
 	if o.historyExecution != "" {
 		target = o.historyExecution
 	}
+	name := o.app
+	if o.historyExecution != "" {
+		name = o.historyExecution
+	}
 	return &viewer{
+		portal: portalTarget{subscription: o.subscription, group: o.group, name: o.app, job: o.job}, name: name,
 		target: terminalText(target), events: events,
 		query: strings.TrimSpace(terminalText(o.initialQuery)), input: input, width: 80, height: 24, archived: o.historyExecution != "",
 	}
@@ -161,6 +170,10 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			case "v":
 				v.inspector.inspectCurrentAs(inspectRaw)
+			case "y":
+				if len(v.inspector.entries) > 0 {
+					return v, copyCmd(v.inspector.text, "the "+string(v.inspector.format)+" text")
+				}
 			default:
 				return v, v.inspector.update(msg)
 			}
@@ -228,6 +241,20 @@ func (v *viewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			v.openInspector(inspectSQL)
 		case "j":
 			v.openInspector(inspectJSON)
+		case "y":
+			if e, ok := v.selectedEntry(); ok {
+				return v, copyCmd(e.raw, "the selected log")
+			}
+		case "w":
+			return v, v.saveLogs()
+		case "p":
+			if prompt, ok := v.agentPrompt(); ok {
+				return v, copyCmd(prompt, "a prompt for an AI agent")
+			}
+		case "o":
+			if v.portal.name != "" {
+				return v, openPortal(context.Background(), v.az, v.portal)
+			}
 		case "m":
 			// A separator, like k9s, to tell what came after a deploy or a retry.
 			v.history.add(logEntry{mark: true, timestamp: time.Now().UTC().Format("15:04:05")})
@@ -294,7 +321,7 @@ func (v *viewer) View() string {
 	if v.paused {
 		pauseAction = "Resume"
 	}
-	help := "Enter Detail  ↑↓ Select  s SQL  j JSON  f Level  / Search  Space " + pauseAction + "  v Raw  m Mark  q Quit"
+	help := "Enter Detail  ↑↓ Select  s SQL  j JSON  f Level  / Search  Space " + pauseAction + "  v Raw  y Copy  p Prompt  w Save  o Portal  m Mark  q Quit"
 	if v.backToList {
 		help = "z Split  b Runs  " + help
 	}
@@ -490,4 +517,116 @@ func styleLogLine(line string, l level, query string, first, structured bool) st
 		}
 	}
 	return out + text(rest, query, message)
+}
+
+// saveLogs writes the logs that match the current level and search to a file,
+// oldest first: each original line after its time and container.
+func (v *viewer) saveLogs() tea.Cmd {
+	query := strings.ToLower(v.query)
+	var out strings.Builder
+	count := 0
+	for _, e := range v.shownEntries() {
+		if !v.matches(e, query) {
+			continue
+		}
+		if e.mark {
+			fmt.Fprintf(&out, "--- %s ---\n", e.timestamp)
+			continue
+		}
+		out.WriteString(logLine(e) + "\n")
+		count++
+	}
+	if count == 0 {
+		return notice("No matching logs to save")
+	}
+	name := "acatail-" + fileSafe(v.name) + "-" + time.Now().Format("20060102-150405") + ".log"
+	path, err := saveFile("", name, []byte(out.String()))
+	if err != nil {
+		return noticeError(fmt.Errorf("save logs: %w", err))
+	}
+	return notice("Saved %d logs to %s", count, path)
+}
+
+func logLine(e logEntry) string { return e.timestamp + " " + e.source + e.raw }
+
+// promptContext is how many matching logs before the selected one go into an
+// agent prompt, and promptLineLimit how long each may be.
+const (
+	promptContext   = 50
+	promptLineLimit = 2000
+)
+
+// agentPrompt describes the selected log, the logs before it and where they
+// come from, in Markdown for pasting into an AI coding agent.
+func (v *viewer) agentPrompt() (string, bool) {
+	selected, ok := v.selectedEntry()
+	if !ok {
+		return "", false
+	}
+	query := strings.ToLower(v.query)
+	var before []string
+	found := false
+	for _, e := range slices.Backward(v.shownEntries()) {
+		if !found {
+			found = e == selected
+			continue
+		}
+		if e.mark || !v.matches(e, query) {
+			continue
+		}
+		if len(before) == promptContext {
+			break
+		}
+		before = append(before, clip(logLine(e)))
+	}
+	slices.Reverse(before)
+
+	var b strings.Builder
+	b.WriteString("Help me investigate these logs from Azure Container Apps.\n\n")
+	kind := "Container App"
+	if v.portal.job {
+		kind = "Container Apps job"
+	}
+	fmt.Fprintf(&b, "- %s: `%s`\n", kind, v.portal.name)
+	if v.portal.group != "" {
+		fmt.Fprintf(&b, "- Resource group: `%s`\n", v.portal.group)
+	}
+	if v.portal.subscription != "" {
+		fmt.Fprintf(&b, "- Subscription: `%s`\n", v.portal.subscription)
+	}
+	if v.archived {
+		fmt.Fprintf(&b, "- Execution: `%s` (saved console logs from Log Analytics)\n", v.name)
+	} else {
+		b.WriteString("- Source: live console logs\n")
+	}
+	if v.filter > 0 {
+		fmt.Fprintf(&b, "- Shown levels: %s and above\n", filters[v.filter])
+	}
+	if v.query != "" {
+		fmt.Fprintf(&b, "- Search: `%s`\n", v.query)
+	}
+	b.WriteString("- Times are UTC.\n\nSelected log:\n\n")
+	b.WriteString(fence(clip(logLine(selected))))
+	if len(before) > 0 {
+		fmt.Fprintf(&b, "\nThe %d logs before it, oldest first:\n\n", len(before))
+		b.WriteString(fence(strings.Join(before, "\n")))
+	}
+	return b.String(), true
+}
+
+func clip(line string) string {
+	if len(line) <= promptLineLimit {
+		return line
+	}
+	return ansi.Truncate(line, promptLineLimit, "…")
+}
+
+// fence wraps text in a code block whose fence is longer than any backtick
+// run inside it.
+func fence(text string) string {
+	ticks := "```"
+	for strings.Contains(text, ticks) {
+		ticks += "`"
+	}
+	return ticks + "\n" + text + "\n" + ticks + "\n"
 }

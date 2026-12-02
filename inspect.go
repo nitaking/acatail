@@ -26,18 +26,31 @@ type logInspector struct {
 	entries    []logEntry
 	pos        int
 	body       viewport.Model
-	lineStarts []int // byte offsets in the unwrapped inspection text
-	anchor     int   // first byte on screen when the reader last scrolled
-	pinned     bool  // changing format keeps the selected event
+	lineStarts []int  // byte offsets in the unwrapped inspection text
+	anchor     int    // first byte on screen when the reader last scrolled
+	pinned     bool   // changing format keeps the selected event
+	text       string // the shown text before wrapping, for copying
 }
 
 func (v *viewer) inspectSelected() {
-	entries := v.history.entries
-	if v.paused {
-		entries = v.snapshot
+	entry, ok := v.selectedEntry()
+	if !ok {
+		return
 	}
+	v.pause()
+	format := inspectRaw
+	if entry.isJSON {
+		format = inspectJSON
+	}
+	v.inspector = &logInspector{format: format, entries: []logEntry{entry}, pinned: true, body: viewport.New(1, 1)}
+	v.inspector.resize(v.width, v.height)
+}
+
+// selectedEntry is the log under the cursor: the newest one unless the view
+// is paused and scrolled. A time marker is skipped.
+func (v *viewer) selectedEntry() (logEntry, bool) {
 	query, skip := strings.ToLower(v.query), v.offset
-	for _, entry := range slices.Backward(entries) {
+	for _, entry := range slices.Backward(v.shownEntries()) {
 		if !v.matches(entry, query) {
 			continue
 		}
@@ -45,18 +58,18 @@ func (v *viewer) inspectSelected() {
 			skip--
 			continue
 		}
-		if entry.mark {
-			continue
+		if !entry.mark {
+			return entry, true
 		}
-		v.pause()
-		format := inspectRaw
-		if entry.isJSON {
-			format = inspectJSON
-		}
-		v.inspector = &logInspector{format: format, entries: []logEntry{entry}, pinned: true, body: viewport.New(1, 1)}
-		v.inspector.resize(v.width, v.height)
-		return
 	}
+	return logEntry{}, false
+}
+
+func (v *viewer) shownEntries() []logEntry {
+	if v.paused {
+		return v.snapshot
+	}
+	return v.history.entries
 }
 
 func (s *logInspector) setFormat(format inspectionFormat) {
@@ -152,6 +165,7 @@ func (s *logInspector) loadEntry() {
 			}
 		}
 	}
+	s.text = text
 	wrapped := ansi.Hardwrap(text, s.body.Width, true)
 	s.body.SetContent(wrapped)
 	s.lineStarts = append(s.lineStarts[:0], 0)
@@ -229,7 +243,7 @@ func (s *logInspector) view(inactive, canZoom bool) string {
 		help = "Esc" + zoom + "  Space/u  g/G  ←→  ↑↓"
 	}
 	if s.pinned {
-		help = "Esc Back" + zoom + "  j JSON  s SQL  v Raw  Space/u  g/G"
+		help = "Esc Back" + zoom + "  j JSON  s SQL  v Raw  y Copy  Space/u  g/G"
 	}
 	if inactive {
 		help = "Tab Focus " + string(s.format)
