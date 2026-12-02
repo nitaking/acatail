@@ -12,8 +12,15 @@ import (
 	"time"
 )
 
+// releaseSource is where releases come from; tests point it at a local server.
+type releaseSource struct{ latestURL, downloadURL string }
+
+var githubReleases = releaseSource{
+	latestURL:   "https://api.github.com/repos/nitaking/acatail/releases/latest",
+	downloadURL: "https://github.com/nitaking/acatail/releases/download",
+}
+
 const (
-	latestReleaseURL  = "https://api.github.com/repos/nitaking/acatail/releases/latest"
 	updateCheckEvery  = 24 * time.Hour
 	updateCheckWithin = 2 * time.Second
 )
@@ -39,7 +46,7 @@ func checkForUpdate(ctx context.Context, c *diskCache, current, url string) <-ch
 			cachePut(c, "latest-release", latest)
 		}
 		if newerRelease(latest, current) {
-			notice <- fmt.Sprintf("acatail %s is available (you have %s). %s", latest, current, upgradeHint())
+			notice <- fmt.Sprintf("acatail %s is available (you have %s). %s", latest, current, currentInstall().upgradeCommand())
 		}
 	}()
 	return notice
@@ -98,20 +105,68 @@ func newerRelease(latest, current string) bool {
 	return false
 }
 
-// upgradeHint names the upgrade command for the way acatail was installed.
-func upgradeHint() string {
-	exe, err := os.Executable()
-	if err == nil {
-		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = resolved
-		}
+// installMethod is how this binary was installed, which decides how to
+// upgrade it.
+type installMethod int
+
+const (
+	installUnknown installMethod = iota // a release binary behind a symlink we don't recognize
+	installManual                       // a release binary placed by hand; acatail upgrade replaces it
+	installHomebrew
+	installMalt
+	installAqua
+	installGo // go install, or a local build
+)
+
+// detectInstall reads the method from where the binary lives. Release builds
+// set releaseVersion; go install and local builds don't.
+func detectInstall(exe string, release bool) installMethod {
+	resolved, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		resolved = exe
 	}
 	switch {
-	case strings.Contains(exe, "/Cellar/"):
+	case strings.Contains(resolved, "/malt/"):
+		return installMalt // Malt also uses a Cellar, so check it first
+	case strings.Contains(resolved, "/Cellar/"):
+		return installHomebrew
+	case strings.Contains(resolved, "aquaproj"):
+		return installAqua
+	case !release:
+		return installGo
+	case isSymlink(exe):
+		return installUnknown
+	default:
+		return installManual
+	}
+}
+
+func (m installMethod) upgradeCommand() string {
+	switch m {
+	case installHomebrew:
 		return "Run: brew upgrade acatail"
-	case strings.Contains(exe, "aquaproj"):
-		return "Update nitaking/acatail in aqua.yaml."
+	case installMalt:
+		return "Run: malt tap --refresh nitaking/tap && malt upgrade acatail"
+	case installAqua:
+		return "Update nitaking/acatail in aqua.yaml, then run: aqua install"
+	case installGo:
+		return "Run: go install github.com/nitaking/acatail@latest"
+	case installManual:
+		return "Run: acatail upgrade"
 	default:
 		return "Download: https://github.com/nitaking/acatail/releases/latest"
 	}
+}
+
+func isSymlink(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&os.ModeSymlink != 0
+}
+
+func currentInstall() installMethod {
+	exe, err := os.Executable()
+	if err != nil {
+		return installUnknown
+	}
+	return detectInstall(exe, releaseVersion != "")
 }

@@ -33,6 +33,7 @@ type options struct {
 	liveDemo                                               bool // follow one generated app's live logs
 	job                                                    bool
 	showVersion                                            bool
+	upgrade                                                bool       // replace this binary with the latest release
 	cache                                                  *diskCache // nil in demo mode
 }
 
@@ -56,12 +57,14 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 Usage: acatail [--filter text]
        acatail <app> -g <resource-group> [flags]
        acatail --demo | --live-demo [--filter text]
+       acatail upgrade
 
 Examples:
   acatail --demo                                Browse sample apps and jobs without Azure
   acatail --live-demo                           Follow a sample app's live logs without Azure
   acatail                                       Choose an app or job after az login
   acatail my-app -g my-group --filter timeout   Open an app's logs directly
+  acatail upgrade                               Upgrade a binary installed from GitHub Releases
 
 In the interactive view, press ? for keyboard shortcuts.
 Saved job logs require Log Analytics.
@@ -77,6 +80,10 @@ Flags:`)
 		return o, pflag.ErrHelp
 	}
 	if o.showVersion {
+		return o, nil
+	}
+	if flags.NArg() == 1 && flags.Arg(0) == "upgrade" && flags.NFlag() == 0 {
+		o.upgrade = true
 		return o, nil
 	}
 	pickerFlags := 0
@@ -135,6 +142,9 @@ func run(args []string) error {
 		fmt.Printf("acatail %s\n", version())
 		return nil
 	}
+	if o.upgrade {
+		return upgrade(context.Background(), githubReleases, version(), os.Stdout)
+	}
 	az := demoAzure
 	if !o.demo && !o.liveDemo {
 		o.cache = openCache()
@@ -146,7 +156,7 @@ func run(args []string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	// Printed after the TUI closes, so the notice stays on the terminal.
-	update := checkForUpdate(ctx, o.cache, version(), latestReleaseURL)
+	update := checkForUpdate(ctx, o.cache, version(), githubReleases.latestURL)
 	defer func() {
 		if notice := <-update; notice != "" {
 			fmt.Fprintln(os.Stderr, notice)

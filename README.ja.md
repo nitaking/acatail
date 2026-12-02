@@ -135,7 +135,7 @@ acatail
 
 起動オプションは `acatail --help`、インストール済みのバージョンは `acatail --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
 
-acatail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に更新コマンドを表示します。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
+acatail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`acatail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
 
 サブスクリプションを選んでから `Container Apps` または `Container Apps Jobs` を選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
 

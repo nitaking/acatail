@@ -129,7 +129,7 @@ Live job logs require the Azure CLI `containerapp` extension. Saved job logs req
 
 Run `acatail --help` for command-line options or `acatail --version` to check the installed version. Press `?` inside the app for keyboard shortcuts.
 
-Once a day, acatail checks GitHub for a newer release and prints the upgrade command when you quit. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
+Once a day, acatail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `acatail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
 
 Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App can also be opened directly:
 
