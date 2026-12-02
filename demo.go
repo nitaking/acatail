@@ -323,7 +323,8 @@ func demoQuery(sub demoSubscription, query string, now time.Time) (any, error) {
 	if strings.Contains(query, "summarize FirstLog") {
 		var rows []obj
 		for _, run := range runs {
-			rows = append(rows, obj{"Name": run.name, "FirstLog": run.start.Add(2 * time.Second).Format(time.RFC3339Nano)})
+			rows = append(rows, obj{"Name": run.name, "FirstLog": run.start.Add(2 * time.Second).Format(time.RFC3339Nano),
+				"LastLog": run.start.Add(3*time.Minute + 51*time.Second).Format(time.RFC3339Nano)})
 		}
 		return rows, nil
 	}

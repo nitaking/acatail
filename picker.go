@@ -18,6 +18,7 @@ import (
 type choice struct {
 	name, detail, id string
 	containers       []string
+	info             []string // extra lines for the preview pane, such as an execution's times
 }
 
 var resourceKinds = []choice{
@@ -606,7 +607,11 @@ func (p *picker) View() string {
 		}
 		if rows := p.matches(); p.selected < len(rows) {
 			selected := rows[p.selected]
-			right = append(right, terminalText(selected.name), terminalText(selected.detail), "", "Loading preview… Enter focuses the logs.")
+			right = append(right, terminalText(selected.name), terminalText(selected.detail))
+			for _, line := range selected.info {
+				right = append(right, dimStyle.Render(terminalText(line)))
+			}
+			right = append(right, "", "Loading preview… Enter focuses the logs.")
 		} else {
 			right = append(right, "", "Select an execution to see its logs.")
 		}

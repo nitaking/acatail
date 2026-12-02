@@ -16,7 +16,9 @@ type execution struct {
 	Properties struct {
 		Status    string
 		StartTime time.Time
+		EndTime   time.Time
 	}
+	fromLogs bool // times come from the first and last saved log, not from Azure
 }
 
 func listExecutions(ctx context.Context, az string, o options) ([]choice, error) {
@@ -55,13 +57,54 @@ func listExecutions(ctx context.Context, az string, o options) ([]choice, error)
 		if run.Name == "" {
 			continue
 		}
-		detail := run.Properties.Status
-		if !run.Properties.StartTime.IsZero() {
-			detail = strings.TrimSpace(run.Properties.StartTime.UTC().Format("2006-01-02 15:04 UTC") + " " + detail)
-		}
-		rows = append(rows, choice{name: run.Name, detail: detail, id: run.Name})
+		detail, info := executionTimes(run, time.Now())
+		rows = append(rows, choice{name: run.Name, detail: detail, id: run.Name, info: info})
 	}
 	return rows, errors.Join(result.err, savedErr)
+}
+
+// executionTimes describes when a run started and how long it took: a short
+// list row, and lines with the start, finish and duration for the preview.
+func executionTimes(run execution, now time.Time) (string, []string) {
+	const layout = "2006-01-02 15:04:05 UTC"
+	start, end, status := run.Properties.StartTime, run.Properties.EndTime, run.Properties.Status
+	if start.IsZero() {
+		return status, nil
+	}
+	detail := start.UTC().Format("2006-01-02 15:04 UTC") + " " + status
+	info := []string{"Started   " + start.UTC().Format(layout)}
+	switch {
+	case !end.IsZero() && run.fromLogs:
+		// Logs bracket the run but don't mark its exact start or end.
+		took := formatDuration(end.Sub(start))
+		detail += " (~" + took + ")"
+		info = []string{"First log " + start.UTC().Format(layout), "Last log  " + end.UTC().Format(layout), "Duration  ~" + took + " (from saved logs)"}
+	case !end.IsZero():
+		took := formatDuration(end.Sub(start))
+		detail += " (" + took + ")"
+		info = append(info, "Finished  "+end.UTC().Format(layout), "Duration  "+took)
+	case status == "Running":
+		took := formatDuration(now.Sub(start))
+		detail += " (" + took + " so far)"
+		info = append(info, "Running   "+took+" so far")
+	}
+	return strings.TrimSpace(detail), info
+}
+
+// formatDuration rounds to seconds and drops zero units: 45s, 4m12s, 2h5m.
+func formatDuration(d time.Duration) string {
+	d = max(d, 0).Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return d.String()
+	case d < time.Hour:
+		if d%time.Minute == 0 {
+			return strings.TrimSuffix(d.String(), "0s") // 4m0s → 4m
+		}
+		return d.String()
+	default:
+		return strings.TrimSuffix(d.Round(time.Minute).String(), "0s") // 2h5m0s → 2h5m
+	}
 }
 
 func listSavedExecutions(ctx context.Context, az string, o options) ([]execution, error) {
@@ -72,14 +115,16 @@ func listSavedExecutions(ctx context.Context, az string, o options) ([]execution
 	rows, err := queryWorkspace[struct {
 		Name     string
 		FirstLog time.Time
+		LastLog  time.Time
 	}](ctx, az, o, workspace, savedExecutionsQuery(o, workspace))
 	if err != nil {
 		return nil, fmt.Errorf("list saved executions: %w", err)
 	}
 	runs := make([]execution, 0, len(rows))
 	for _, row := range rows {
-		run := execution{Name: row.Name}
+		run := execution{Name: row.Name, fromLogs: true}
 		run.Properties.StartTime = row.FirstLog
+		run.Properties.EndTime = row.LastLog
 		run.Properties.Status = "Saved logs"
 		runs = append(runs, run)
 	}
@@ -185,7 +230,7 @@ func savedExecutionsQuery(o options, workspace jobWorkspace) string {
 | where Replica startswith_cs %[1]q
 | extend RunSuffix=extract(@"^([^-]+)(?:-[^-]+)?$", 1, substring(Replica, strlen(%[1]q)))
 | where isnotempty(RunSuffix)
-| summarize FirstLog=min(TimeGenerated) by Name=strcat(%[1]q, RunSuffix)`, o.app+"-")
+| summarize FirstLog=min(TimeGenerated), LastLog=max(TimeGenerated) by Name=strcat(%[1]q, RunSuffix)`, o.app+"-")
 }
 
 func historyQuery(o options, workspace jobWorkspace) string {

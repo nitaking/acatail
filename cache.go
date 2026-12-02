@@ -72,12 +72,13 @@ func cachePut[T any](c *diskCache, key string, value T) {
 type cachedChoice struct {
 	Name, Detail, ID string
 	Containers       []string `json:",omitempty"`
+	Info             []string `json:",omitempty"`
 }
 
 func choicesToCache(rows []choice) []cachedChoice {
 	out := make([]cachedChoice, len(rows))
 	for i, r := range rows {
-		out[i] = cachedChoice{r.name, r.detail, r.id, r.containers}
+		out[i] = cachedChoice{r.name, r.detail, r.id, r.containers, r.info}
 	}
 	return out
 }
@@ -85,7 +86,7 @@ func choicesToCache(rows []choice) []cachedChoice {
 func choicesFromCache(rows []cachedChoice) []choice {
 	out := make([]choice, len(rows))
 	for i, r := range rows {
-		out[i] = choice{name: r.Name, detail: r.Detail, id: r.ID, containers: r.Containers}
+		out[i] = choice{name: r.Name, detail: r.Detail, id: r.ID, containers: r.Containers, info: r.Info}
 	}
 	return out
 }

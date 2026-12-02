@@ -46,7 +46,8 @@ func TestDemoWalksFromSubscriptionToSavedJobLogs(t *testing.T) {
 	}
 	statuses := map[string]bool{}
 	for _, run := range runs {
-		statuses[run.detail[strings.LastIndex(run.detail, "UTC ")+4:]] = true
+		status, _, _ := strings.Cut(run.detail[strings.LastIndex(run.detail, "UTC ")+4:], " (")
+		statuses[status] = true
 	}
 	if !statuses["Failed"] || !statuses["Saved logs"] {
 		t.Fatalf("executions should include failed runs and runs found only in saved logs: %v", statuses)

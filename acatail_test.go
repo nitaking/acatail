@@ -516,3 +516,28 @@ func TestAzureRetryHelper(t *testing.T) {
 	fmt.Fprintln(os.Stdout, `["ok"]`)
 	os.Exit(0)
 }
+
+func TestExecutionTimesShowFinishAndDuration(t *testing.T) {
+	// Arrange
+	start := time.Date(2026, 12, 1, 3, 0, 12, 0, time.UTC)
+	finished, running, saved := execution{}, execution{}, execution{fromLogs: true}
+	finished.Properties.Status, finished.Properties.StartTime, finished.Properties.EndTime = "Succeeded", start, start.Add(4*time.Minute+12*time.Second)
+	running.Properties.Status, running.Properties.StartTime = "Running", start
+	saved.Properties.Status, saved.Properties.StartTime, saved.Properties.EndTime = "Saved logs", start, start.Add(2*time.Hour+5*time.Minute)
+
+	// Act
+	finishedRow, finishedInfo := executionTimes(finished, start)
+	runningRow, _ := executionTimes(running, start.Add(90*time.Second))
+	savedRow, _ := executionTimes(saved, start)
+
+	// Assert
+	if finishedRow != "2026-12-01 03:00 UTC Succeeded (4m12s)" || !slices.Contains(finishedInfo, "Finished  2026-12-01 03:04:24 UTC") {
+		t.Errorf("finished = %q, %q", finishedRow, finishedInfo)
+	}
+	if runningRow != "2026-12-01 03:00 UTC Running (1m30s so far)" {
+		t.Errorf("running = %q", runningRow)
+	}
+	if savedRow != "2026-12-01 03:00 UTC Saved logs (~2h5m)" {
+		t.Errorf("saved = %q", savedRow)
+	}
+}
