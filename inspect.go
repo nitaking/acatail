@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -36,8 +37,7 @@ func (v *viewer) inspectSelected() {
 		entries = v.snapshot
 	}
 	query, skip := strings.ToLower(v.query), v.offset
-	for i := len(entries) - 1; i >= 0; i-- {
-		entry := entries[i]
+	for _, entry := range slices.Backward(entries) {
 		if !v.matches(entry, query) {
 			continue
 		}
@@ -84,8 +84,7 @@ func (v *viewer) openInspector(format inspectionFormat) {
 	}
 	query, skip := strings.ToLower(v.query), v.offset
 	var matching []logEntry
-	for i := len(entries) - 1; i >= 0; i-- {
-		entry := entries[i]
+	for _, entry := range slices.Backward(entries) {
 		if !v.matches(entry, query) {
 			continue
 		}

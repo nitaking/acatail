@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -453,8 +454,8 @@ func (v *viewer) visibleLogs(width, limit int) []string {
 				wrapped = wrapped[len(wrapped)-room:]
 			}
 		}
-		for j := len(wrapped) - 1; j >= 0; j-- {
-			reversed = append(reversed, wrapped[j])
+		for _, w := range slices.Backward(wrapped) {
+			reversed = append(reversed, w)
 		}
 	}
 	for i, j := 0, len(reversed)-1; i < j; i, j = i+1, j-1 {
