@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      charmbracelet:
+        patterns:
+          - "github.com/charmbracelet/*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
