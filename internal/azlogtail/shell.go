@@ -83,7 +83,7 @@ func (s *shell) screenshot() tea.Cmd {
 			return noticeMsg{text: "Copied a screenshot to the clipboard"}
 		}
 		// Without a clipboard, such as over SSH, the image goes to a file.
-		path, err := saveFile(dir, "acatail-"+now.Format("20060102-150405")+".png", data)
+		path, err := saveFile(dir, invokedName()+"-"+now.Format("20060102-150405")+".png", data)
 		if err != nil {
 			return noticeMsg{text: fmt.Sprintf("screenshot: %v; save: %v", copyErr, err), err: true}
 		}

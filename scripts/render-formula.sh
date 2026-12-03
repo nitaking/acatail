@@ -26,27 +26,27 @@ done
 cat <<EOF
 class $formula_class < Formula
   desc "Terminal log viewer for Azure Container Apps, Jobs, and App Service"
-  homepage "https://github.com/nitaking/acatail"
+  homepage "https://github.com/nitaking/azlogtail"
   version "$version"
 
   on_macos do
     on_arm do
-      url "https://github.com/nitaking/acatail/releases/download/$tag/${name}_darwin_arm64.tar.gz"
+      url "https://github.com/nitaking/azlogtail/releases/download/$tag/${name}_darwin_arm64.tar.gz"
       sha256 "$(digest darwin_arm64)"
     end
     on_intel do
-      url "https://github.com/nitaking/acatail/releases/download/$tag/${name}_darwin_amd64.tar.gz"
+      url "https://github.com/nitaking/azlogtail/releases/download/$tag/${name}_darwin_amd64.tar.gz"
       sha256 "$(digest darwin_amd64)"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/nitaking/acatail/releases/download/$tag/${name}_linux_arm64.tar.gz"
+      url "https://github.com/nitaking/azlogtail/releases/download/$tag/${name}_linux_arm64.tar.gz"
       sha256 "$(digest linux_arm64)"
     end
     on_intel do
-      url "https://github.com/nitaking/acatail/releases/download/$tag/${name}_linux_amd64.tar.gz"
+      url "https://github.com/nitaking/azlogtail/releases/download/$tag/${name}_linux_amd64.tar.gz"
       sha256 "$(digest linux_amd64)"
     end
   end

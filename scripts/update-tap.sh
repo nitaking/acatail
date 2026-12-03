@@ -12,7 +12,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-gh release download "$tag" -R nitaking/acatail -p checksums.txt -D "$scratch"
+gh release download "$tag" -R nitaking/azlogtail -p checksums.txt -D "$scratch"
 for name in azlogtail acatail; do
   bash "$root/scripts/render-formula.sh" "$tag" "$scratch/checksums.txt" "$name" > "$scratch/$name.rb"
 done

@@ -16,8 +16,8 @@ import (
 type releaseSource struct{ latestURL, downloadURL string }
 
 var githubReleases = releaseSource{
-	latestURL:   "https://api.github.com/repos/nitaking/acatail/releases/latest",
-	downloadURL: "https://github.com/nitaking/acatail/releases/download",
+	latestURL:   "https://api.github.com/repos/nitaking/azlogtail/releases/latest",
+	downloadURL: "https://github.com/nitaking/azlogtail/releases/download",
 }
 
 const (
@@ -28,10 +28,10 @@ const (
 // checkForUpdate looks for a newer release in the background, at most once a
 // day, and sends a notice to print after the TUI closes ("" when there is
 // none). It never blocks startup, and it is off in demo mode (nil cache), for
-// development builds, and when ACATAIL_NO_UPDATE_CHECK is set.
+// development builds, and when AZLOGTAIL_NO_UPDATE_CHECK is set.
 func checkForUpdate(ctx context.Context, c *diskCache, current, url string) <-chan string {
 	notice := make(chan string, 1)
-	if _, ok := parseRelease(current); c == nil || !ok || os.Getenv("ACATAIL_NO_UPDATE_CHECK") != "" {
+	if _, ok := parseRelease(current); c == nil || !ok || renamedEnv("NO_UPDATE_CHECK") != "" {
 		close(notice)
 		return notice
 	}
@@ -163,7 +163,7 @@ func (m installMethod) upgradeCommand(name string) string {
 	case installManual:
 		return "Run: " + name + " upgrade"
 	default:
-		return "Download: https://github.com/nitaking/acatail/releases/latest"
+		return "Download: https://github.com/nitaking/azlogtail/releases/latest"
 	}
 }
 
@@ -181,7 +181,7 @@ func migrationNotice(method installMethod) string {
 	case installGo:
 		return renamed + method.upgradeCommand(commandName)
 	default:
-		return renamed + "Download: https://github.com/nitaking/acatail/releases/latest"
+		return renamed + "Download: https://github.com/nitaking/azlogtail/releases/latest"
 	}
 }
 

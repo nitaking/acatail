@@ -2,11 +2,11 @@
 
 English · [日本語](README.ja.md)
 
-[![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
-[![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nitaking/azlogtail?sort=semver)](https://github.com/nitaking/azlogtail/releases/latest)
+[![CI](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
-[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
-[![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
+[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/azlogtail)](go.mod)
+[![Downloads](https://img.shields.io/github/downloads/nitaking/azlogtail/total)](https://github.com/nitaking/azlogtail/releases)
 
 `azlogtail` is a terminal UI (TUI) for logs from Azure Container Apps, Container Apps Jobs, and App Service web apps. Follow live logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
@@ -88,6 +88,8 @@ On macOS, [Malt](https://github.com/indaco/malt) can install from the same [tap]
 malt install nitaking/tap/azlogtail
 ```
 
+If you already have the tap, run `malt tap --refresh nitaking/tap` before installing. Malt pins taps to a commit, so an older pin may not include `azlogtail`.
+
 Run `azlogtail --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:
 
 ```sh
@@ -107,11 +109,11 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.7.0
+    ref: v0.8.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail/azlogtail@v0.7.0
+  - name: nitaking/acatail/azlogtail@v0.8.0
     registry: acatail
 ```
 
@@ -124,7 +126,7 @@ If you use aqua's policy feature, allow the `acatail` registry in your policy fi
 
 ### Other options
 
-Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`; the module builds with Go 1.26 or later.
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0`; the module builds with Go 1.26 or later.
 
 ### Migrate from `acatail`
 
@@ -136,9 +138,23 @@ Your old command and settings still work. To switch, use the instructions for yo
 | Homebrew | Run `brew install nitaking/tap/azlogtail`. |
 | Malt | Refresh the tap and run `malt install nitaking/tap/azlogtail`. |
 | aqua | Update the registry ref and replace the package in `aqua.yaml` as shown above. Then run `aqua install`. |
-| Go | Run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`. |
+| Go | Run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0`. |
 
 Run `azlogtail --version` to check the switch. With aqua, run `aqua exec -- azlogtail --version`.
+
+The Go module path and aqua package names still use `nitaking/acatail` for compatibility. The default cache directory is `~/Library/Caches/azlogtail` on macOS and `${XDG_CACHE_HOME:-~/.cache}/azlogtail` on Linux. Existing entries are read from the old `acatail` directory when needed. v0.7.0 and earlier use `acatail` as the default directory name. To override the location, set `AZLOGTAIL_CACHE_DIR`; the old `ACATAIL_CACHE_DIR` still works.
+
+### Reset the cache
+
+Quit the log viewer, then run:
+
+```sh
+azlogtail cache reset
+```
+
+This command deletes cache entries from the configured directory. With the default configuration, it also clears the old `acatail` cache and removes that directory if it is empty. The next launch fetches fresh data. Exported logs and your Azure CLI session are unaffected.
+
+The `cache reset` command was added after v0.7.0.
 
 ## Quick start
 
@@ -157,7 +173,7 @@ Live job logs require the Azure CLI `containerapp` extension. Saved job logs req
 
 Run `azlogtail --help` for command-line options or `azlogtail --version` to check the installed version. Press `?` inside the app for keyboard shortcuts.
 
-Once a day, azlogtail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `azlogtail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
+Once a day, azlogtail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `azlogtail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `AZLOGTAIL_NO_UPDATE_CHECK=1` to turn the check off. The old `ACATAIL_NO_UPDATE_CHECK` still works and is required on v0.7.0 and older.
 
 Choose a subscription and resource type. Type to filter the list, use the arrow keys to move, and press Enter to select. You can also open a resource directly:
 
@@ -189,7 +205,7 @@ In a job's execution history, move the cursor to preview that run's saved logs. 
 | `m` | Insert a line with the current time, to tell logs before and after a deploy or retry |
 | `y` | Copy the selected log, or the JSON, SQL, or raw text shown in its details |
 | `p` | Copy the selected log and the 50 matching logs before it as a Markdown prompt for an AI agent |
-| `w` | Save the logs that match the level and search to `acatail-<name>-<time>.log` in the current directory |
+| `w` | Save matching logs to a file in the current directory |
 | `o` / `Ctrl+O` | Open the app or job in the Azure portal; `Ctrl+O` works in the lists. A job execution opens its job |
 | `Ctrl+S` | Copy a screenshot of the screen to the clipboard as a PNG image |
 | `Esc` / `q` | Go back or clear the active filter; quit from the log pane with `q` |
@@ -206,7 +222,7 @@ azlogtail reads from Azure; it never changes your resources.
 
 - **Credentials.** azlogtail runs the Azure CLI you are signed in to and has no credentials of its own. It can see only what your `az login` account can see.
 - **Azure commands.** It runs read-only commands: `account list`, `account show`, `containerapp list`, `containerapp job list`, `containerapp job show`, `containerapp env show`, `containerapp logs show`, `containerapp job logs show`, `containerapp job execution list`, and `monitor log-analytics query`.
-- **Network.** Besides Azure, azlogtail contacts only GitHub: once a day to check for a newer release, and when you run `azlogtail upgrade`. Set `ACATAIL_NO_UPDATE_CHECK=1` to stop the daily check. There is no telemetry.
+- **Network.** Besides Azure, azlogtail contacts only GitHub: once a day to check for a newer release, and when you run `azlogtail upgrade`. There is no telemetry.
 - **Local files.** To show lists quickly, azlogtail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk unless you press `w`. A screenshot is saved to a file only when the clipboard is unavailable, such as over SSH.
 - **Releases.** Release archives come with SHA-256 checksums and build provenance attestations. See [SECURITY.md](SECURITY.md) to verify a download or report a vulnerability.
 
@@ -228,7 +244,7 @@ To record `docs/demo.gif` again after a UI change, install [VHS](https://github.
 
 Run `mise run release:build` to build the archives and checksums locally.
 
-1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/acatail`.
+1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/azlogtail`.
 2. Add a `## [0.2.1] - YYYY-MM-DD` section to `CHANGELOG.md` and commit it. The release notes come from that section, and the workflow fails if it is missing.
 3. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes archives for both command names on four platforms, plus `checksums.txt`.
 4. The workflow updates both Homebrew formulas in the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published.

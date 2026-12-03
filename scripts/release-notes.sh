@@ -27,4 +27,4 @@ fi
 
 heading="$(grep -m1 "^## \[$version\]" "$changelog")"
 anchor="$(printf '%s' "${heading#\#\# }" | tr '[:upper:]' '[:lower:]' | tr -d '[].' | tr ' ' '-')"
-printf '%s\n\nFull changelog: https://github.com/nitaking/acatail/blob/main/CHANGELOG.md#%s\n' "$notes" "$anchor"
+printf '%s\n\nFull changelog: https://github.com/nitaking/azlogtail/blob/main/CHANGELOG.md#%s\n' "$notes" "$anchor"

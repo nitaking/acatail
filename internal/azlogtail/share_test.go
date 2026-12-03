@@ -136,7 +136,7 @@ func TestViewerSavesMatchingLogs(t *testing.T) {
 	msg := runCmd(cmd)
 
 	// Assert
-	files, _ := filepath.Glob("acatail-api-*.log")
+	files, _ := filepath.Glob("azlogtail-api-*.log")
 	if len(files) != 1 {
 		t.Fatalf("expected one saved log file, got %v (%#v)", files, msg)
 	}
@@ -197,7 +197,7 @@ func TestShellSavesScreenshotWithoutClipboard(t *testing.T) {
 	msg := runCmd(s.screenshot())
 
 	// Assert
-	path := filepath.Join(s.dir, "acatail-20261203-093000.png")
+	path := filepath.Join(s.dir, "azlogtail-20261203-093000.png")
 	if _, err := os.Stat(path); err != nil {
 		t.Fatal(err)
 	}

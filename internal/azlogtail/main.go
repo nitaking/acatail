@@ -18,6 +18,13 @@ var releaseVersion string // set by the release build
 
 const commandName, legacyName = "azlogtail", "acatail"
 
+func renamedEnv(suffix string) string {
+	if value, ok := os.LookupEnv("AZLOGTAIL_" + suffix); ok {
+		return value
+	}
+	return os.Getenv("ACATAIL_" + suffix)
+}
+
 func invokedName() string {
 	if filepath.Base(os.Args[0]) == legacyName {
 		return legacyName
@@ -73,6 +80,7 @@ Usage: azlogtail [--filter text]
        azlogtail <job> -g <resource-group> --job [--execution name] [flags]
        azlogtail <web-app> -g <resource-group> --app-service [flags]
        azlogtail --demo | --live-demo [--filter text]
+       azlogtail cache reset
        azlogtail upgrade
 
 Examples:
@@ -82,6 +90,7 @@ Examples:
   azlogtail my-app -g my-group --filter timeout  Open an app's logs directly
   azlogtail my-job -g my-group --execution my-job-x1y2z3
                                                 Open a job execution's saved logs
+  azlogtail cache reset                         Clear local cache entries
   azlogtail upgrade                             Upgrade a binary installed from GitHub Releases
 
 In the interactive view, press ? for keyboard shortcuts.
@@ -164,6 +173,18 @@ func (o options) azureArgs() []string {
 
 func run(args []string) error {
 	name := invokedName()
+	if (len(args) == 1 && args[0] == "cache") ||
+		(len(args) == 2 && args[0] == "cache" && (args[1] == "--help" || args[1] == "-h")) {
+		fmt.Printf("Usage: %s cache reset\n\nClear local cache entries so the next launch fetches fresh data.\n", name)
+		return nil
+	}
+	if len(args) == 2 && args[0] == "cache" && args[1] == "reset" {
+		if err := openCache().reset(); err != nil {
+			return fmt.Errorf("reset cache: %w", err)
+		}
+		fmt.Println("Cache reset. Lists will be fetched again on the next launch.")
+		return nil
+	}
 	if name == legacyName && len(args) == 1 && args[0] == "migrate" {
 		return migrate(os.Stdout)
 	}
@@ -222,10 +243,10 @@ func run(args []string) error {
 	return v.streamErr
 }
 
-// withKeycast shows pressed keys at the bottom when ACATAIL_KEYCAST=1, for
+// withKeycast shows pressed keys at the bottom when AZLOGTAIL_KEYCAST=1, for
 // screen recordings.
 func withKeycast(m tea.Model) tea.Model {
-	if os.Getenv("ACATAIL_KEYCAST") != "1" {
+	if renamedEnv("KEYCAST") != "1" {
 		return m
 	}
 	return &keycast{inner: m}
