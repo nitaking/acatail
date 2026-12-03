@@ -152,7 +152,7 @@ Quit the log viewer, then run:
 azlogtail cache reset
 ```
 
-This command is available in the current source. It uses your configured cache directory and makes the next launch fetch fresh data, even if entries are present in the old `acatail` directory. It does not delete files, exported logs, or your Azure CLI session.
+This command is available in the current source. It deletes cache entries from the configured directory. With the default configuration, it also clears the old `acatail` cache and removes that directory if it is empty. The next launch fetches fresh data. Exported logs and your Azure CLI session are unaffected.
 
 ## Quick start
 
