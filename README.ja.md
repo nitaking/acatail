@@ -88,6 +88,8 @@ macOS では、[Malt](https://github.com/indaco/malt) でも同じ [tap](https:/
 malt install nitaking/tap/azlogtail
 ```
 
+Homebrew と Malt では、`atail` を `azlogtail` の短縮コマンドとして使えます。引数は `azlogtail` と同じです。v0.8.0 以前には短縮コマンドは含まれません。
+
 登録済みの tap を使う場合は、インストール前に `malt tap --refresh nitaking/tap` を実行してください。Malt は登録時のコミットを使うため、古いコミットには `azlogtail` がない場合があります。
 
 `azlogtail --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。

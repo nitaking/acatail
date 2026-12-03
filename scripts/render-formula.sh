@@ -11,6 +11,12 @@ tag="$1"
 checksums="$2"
 version="${tag#v}"
 formula_class="$(tr '[:lower:]' '[:upper:]' <<< "${name:0:1}")${name:1}"
+alias_install=""
+alias_test=""
+if [[ "$name" == azlogtail ]]; then
+  alias_install='    bin.install_symlink "azlogtail" => "atail"'
+  alias_test="    assert_equal \"$name $tag\", shell_output(\"#{bin}/atail --version\").strip"
+fi
 
 digest() {
   awk -v file="${name}_$1.tar.gz" '$2 == file { print $1 }' "$checksums"
@@ -53,10 +59,12 @@ class $formula_class < Formula
 
   def install
     bin.install "$name"
+$alias_install
   end
 
   test do
     assert_equal "$name $tag", shell_output("#{bin}/$name --version").strip
+$alias_test
   end
 end
 EOF

@@ -4,6 +4,8 @@ All notable changes to azlogtail (formerly acatail) are listed here. The format 
 
 ## [Unreleased]
 
+- Homebrew and Malt install `atail` as a shortcut for `azlogtail`.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

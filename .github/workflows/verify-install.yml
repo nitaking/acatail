@@ -59,6 +59,9 @@ jobs:
             tar -xzf "$asset" -C "$name"
             bash "$GITHUB_WORKSPACE/scripts/check-version.sh" "$PWD/$name/$name" "$TAG"
           done
+          if [[ -L "$PWD/azlogtail/bin/atail" ]]; then
+            bash "$GITHUB_WORKSPACE/scripts/check-version.sh" "$PWD/azlogtail/bin/atail" "$TAG"
+          fi
           "$PWD/acatail/acatail" migrate
           bash "$GITHUB_WORKSPACE/scripts/check-version.sh" "$PWD/acatail/azlogtail" "$TAG"
 
