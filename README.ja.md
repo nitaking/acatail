@@ -1,4 +1,4 @@
-# acatail — Azure Container Apps のログビューアー
+# azlogtail — Azure のターミナル向けログビューアー
 
 [English](README.md) · 日本語
 
@@ -8,9 +8,11 @@
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
 [![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
-`acatail` は、Azure Container Apps、Container Apps Jobs、App Service の Web アプリのログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
+`azlogtail` は、Azure Container Apps、Container Apps Jobs、App Service の Web アプリのログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
-![acatail --demo の操作：Container App のライブログ、ジョブの実行履歴の失敗だけへの絞り込み、失敗したクエリの SQL 表示](docs/demo.gif)
+以前の名前は `acatail` です。インストール済みの方は [acatail からの移行](#acatail-からの移行) を参照してください。
+
+![azlogtail --demo の操作：Container App のライブログ、ジョブの実行履歴の失敗だけへの絞り込み、失敗したクエリの SQL 表示](docs/demo.gif)
 
 [主な機能](#主な機能) · [比較](#類似ツールとの比較) · [インストール](#インストール) · [クイックスタート](#クイックスタート) · [使い方](#使い方) · [セキュリティとプライバシー](#セキュリティとプライバシー) · [開発](#開発)
 
@@ -34,37 +36,37 @@ Azure Functions と Azure API Management には対応していません。
 - 複数コンテナの Job では、コンテナを切り替えられます。
 - ログのコピー、AI エージェント向けプロンプトとしてのコピー、ファイルへの保存、画面のスクリーンショットのコピーができます。
 - 選んでいるアプリ、Job、サブスクリプションを Azure portal で開けます。
-- `acatail --demo` で、Azure なしで試せます。
+- `azlogtail --demo` で、Azure なしで試せます。
 
 ## 類似ツールとの比較
 
-Azure Container Apps の Job が失敗したら、acatail では実行一覧でカーソルを動かすだけでログを見比べられます。エラーを絞り込んで、気になる行の詳細をその場で開けます。クエリを書いたり、別のログ収集基盤を用意したりする必要はありません。
+Azure Container Apps の Job が失敗したら、azlogtail では実行一覧でカーソルを動かすだけでログを見比べられます。エラーを絞り込んで、気になる行の詳細をその場で開けます。クエリを書いたり、別のログ収集基盤を用意したりする必要はありません。
 
 ### Microsoft 公式ツール
 
-acatail はこれらのツールを置き換えるのではなく、組み合わせて使います。
+azlogtail はこれらのツールを置き換えるのではなく、組み合わせて使います。
 
-| ツール | 向いている作業 | acatail との関係 |
+| ツール | 向いている作業 | azlogtail との関係 |
 | --- | --- | --- |
-| [Azure CLI](https://learn.microsoft.com/ja-jp/azure/container-apps/log-streaming) | 対象が分かっているログの追従や、スクリプトでの処理 | acatail は Azure CLI を使ってログを取得し、対象選択・絞り込み・保存ログのプレビューを加えます。 |
-| [Azure Developer CLI（azd）](https://learn.microsoft.com/ja-jp/azure/developer/azure-developer-cli/monitor-your-app) | azd プロジェクトの Application Insights ダッシュボードを開く | `azd monitor` はブラウザーでダッシュボードを開き、azd テンプレートが作成したリソースを前提にします。acatail はターミナルの中で、アクセスできる任意のアプリや Job を扱います。 |
-| [Azure PowerShell](https://learn.microsoft.com/ja-jp/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | PowerShell スクリプトや Automation Runbook から KQL を実行する | `Invoke-AzOperationalInsightsQuery` は自動化向けにクエリ結果を返します。acatail は Job ログのクエリを組み立て、結果を対話的に表示します。 |
-| [Azure ポータル・Log Analytics](https://learn.microsoft.com/ja-jp/azure/container-apps/log-monitoring) | 設定やメトリクスの確認、複数のアプリをまたいだログの検索・集計 | acatail は選んだ Job の保存済みコンソールログを KQL なしで開けます。自由な条件で集計したり、別の種類のログを調べたりするときは Log Analytics が向いています。 |
+| [Azure CLI](https://learn.microsoft.com/ja-jp/azure/container-apps/log-streaming) | 対象が分かっているログの追従や、スクリプトでの処理 | azlogtail は Azure CLI を使ってログを取得し、対象選択・絞り込み・保存ログのプレビューを加えます。 |
+| [Azure Developer CLI（azd）](https://learn.microsoft.com/ja-jp/azure/developer/azure-developer-cli/monitor-your-app) | azd プロジェクトの Application Insights ダッシュボードを開く | `azd monitor` はブラウザーでダッシュボードを開き、azd テンプレートが作成したリソースを前提にします。azlogtail はターミナルの中で、アクセスできる任意のアプリや Job を扱います。 |
+| [Azure PowerShell](https://learn.microsoft.com/ja-jp/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | PowerShell スクリプトや Automation Runbook から KQL を実行する | `Invoke-AzOperationalInsightsQuery` は自動化向けにクエリ結果を返します。azlogtail は Job ログのクエリを組み立て、結果を対話的に表示します。 |
+| [Azure ポータル・Log Analytics](https://learn.microsoft.com/ja-jp/azure/container-apps/log-monitoring) | 設定やメトリクスの確認、複数のアプリをまたいだログの検索・集計 | azlogtail は選んだ Job の保存済みコンソールログを KQL なしで開けます。自由な条件で集計したり、別の種類のログを調べたりするときは Log Analytics が向いています。 |
 
 ### 監視サービス
 
-| サービス | 向いている作業 | acatail との関係 |
+| サービス | 向いている作業 | azlogtail との関係 |
 | --- | --- | --- |
-| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/)・[Grafana と Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | ダッシュボードの共有や、複数サービスをまたいだ調査 | 連携を設定すると、複数サービスのデータをまとめて調べられます。acatail は既存の Azure 環境に接続し、アプリや Job を一つずつ調べます。 |
+| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/)・[Grafana と Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | ダッシュボードの共有や、複数サービスをまたいだ調査 | 連携を設定すると、複数サービスのデータをまとめて調べられます。azlogtail は既存の Azure 環境に接続し、アプリや Job を一つずつ調べます。 |
 
 ### OSS のターミナルツール
 
-| ツール | 向いている作業 | acatail との違い |
+| ツール | 向いている作業 | azlogtail との違い |
 | --- | --- | --- |
-| [Az-TUI](https://github.com/IAL32/az-tui) | ターミナルで Azure Container Apps のアプリやリビジョンを確認し、ログを追う、またはコンテナに接続する | 最も近い代替ツールです。Az-TUI はアプリ管理も扱い、acatail は Job の実行履歴から保存ログを調べる操作に重点を置いています。 |
-| [K9s](https://github.com/derailed/k9s) | Kubernetes のワークロードを一覧から選び、Pod のログを開く | acatail は Kubernetes の接続設定を使わず、Azure のサブスクリプション、アプリ、Job、実行履歴から対象を選びます。 |
-| [Stern](https://github.com/stern/stern) | Kubernetes の複数 Pod・コンテナのログを同時に追う | acatail が追従するのは選択した対象一つです。Job が終了した後も、実行履歴から保存済みのログを開けます。 |
-| [lnav](https://github.com/tstack/lnav) | ファイルやパイプから渡したログを読む。JSON の整形や SQLite での検索もできる | acatail は選んだ Azure リソースや Job 実行のログを取得します。SQL ビューはログに含まれる SQL を読むための機能です。 |
+| [Az-TUI](https://github.com/IAL32/az-tui) | ターミナルで Azure Container Apps のアプリやリビジョンを確認し、ログを追う、またはコンテナに接続する | 最も近い代替ツールです。Az-TUI はアプリ管理も扱い、azlogtail は Job の実行履歴から保存ログを調べる操作に重点を置いています。 |
+| [K9s](https://github.com/derailed/k9s) | Kubernetes のワークロードを一覧から選び、Pod のログを開く | azlogtail は Kubernetes の接続設定を使わず、Azure のサブスクリプション、アプリ、Job、実行履歴から対象を選びます。 |
+| [Stern](https://github.com/stern/stern) | Kubernetes の複数 Pod・コンテナのログを同時に追う | azlogtail が追従するのは選択した対象一つです。Job が終了した後も、実行履歴から保存済みのログを開けます。 |
+| [lnav](https://github.com/tstack/lnav) | ファイルやパイプから渡したログを読む。JSON の整形や SQLite での検索もできる | azlogtail は選んだ Azure リソースや Job 実行のログを取得します。SQL ビューはログに含まれる SQL を読むための機能です。 |
 
 保存済みログのプレビューには、Container Apps 環境から Log Analytics へ直接ログを送る設定が必要です。Azure Monitor の診断設定を経由するログには対応していません。同じ環境に同名の Job を作り直した後でも、そのワークスペースにコンソールログが残っていれば、過去30日間の実行を探せます。
 
@@ -75,7 +77,7 @@ acatail はこれらのツールを置き換えるのではなく、組み合わ
 ### Homebrew または Malt
 
 ```sh
-brew install nitaking/tap/acatail
+brew install nitaking/tap/azlogtail
 ```
 
 tap の信頼設定が必要なバージョンの Homebrew では、先に `brew trust nitaking/tap` を実行します。
@@ -83,14 +85,14 @@ tap の信頼設定が必要なバージョンの Homebrew では、先に `brew
 macOS では、[Malt](https://github.com/indaco/malt) でも同じ [tap](https://github.com/nitaking/homebrew-tap) からインストールできます。
 
 ```sh
-malt install nitaking/tap/acatail
+malt install nitaking/tap/azlogtail
 ```
 
-`acatail --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
+`azlogtail --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
 
 ```sh
 malt tap --refresh nitaking/tap
-malt upgrade acatail
+malt upgrade azlogtail
 ```
 
 ### aqua
@@ -105,33 +107,47 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.6.0
+    ref: v0.7.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail@v0.6.0
+  - name: nitaking/acatail/azlogtail@v0.7.0
     registry: acatail
 ```
 
 ```sh
 aqua install
-aqua exec -- acatail --demo
+aqua exec -- azlogtail --demo
 ```
 
 aqua のポリシー機能を使っている場合は、先にポリシーファイルで `acatail` レジストリを許可してください。
 
 ### その他の方法
 
-macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail@v0.6.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
+
+### acatail からの移行
+
+旧コマンドと既存の設定は引き続き使えます。新しい名前に切り替えるには、インストール方法に合う手順を実行します。
+
+| インストール方法 | 切り替え手順 |
+| --- | --- |
+| GitHub Releases のバイナリ | `acatail upgrade && acatail migrate` を実行します。`acatail` と同じディレクトリに `azlogtail` が追加されます。 |
+| Homebrew | `brew install nitaking/tap/azlogtail` を実行します。 |
+| Malt | tap を更新し、`malt install nitaking/tap/azlogtail` を実行します。 |
+| aqua | 上の例に合わせてレジストリの `ref` とパッケージ名を変更します。そのあと `aqua install` を実行します。 |
+| Go | `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0` を実行します。 |
+
+切り替え後は、`azlogtail --version` で確認できます。aqua で入れた場合は `aqua exec -- azlogtail --version` を使います。
 
 ## クイックスタート
 
-`acatail --demo` を実行すると、Azure に接続せずに操作を試せます。
+`azlogtail --demo` を実行すると、Azure に接続せずに操作を試せます。
 
 - サンプルのショップのサブスクリプション、Container Apps、App Service の Web アプリ、12 個のジョブが表示されます。
 - ライブログの表示、実行履歴の閲覧、保存済みログの JSON や SQL の確認まで、実際と同じ画面で試せます。
 
-1 つのアプリのライブログだけを見るときは、`acatail --live-demo` を実行します。
+1 つのアプリのライブログだけを見るときは、`azlogtail --live-demo` を実行します。
 
 実際のログを見るには、[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) をインストールします。
 
@@ -140,14 +156,14 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 ```sh
 az login
-acatail
+azlogtail
 ```
 
 ## 使い方
 
-起動オプションは `acatail --help`、インストール済みのバージョンは `acatail --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
+起動オプションは `azlogtail --help`、インストール済みのバージョンは `azlogtail --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
 
-acatail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`acatail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
+azlogtail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`azlogtail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
 
 サブスクリプションを選んでから、`Container Apps`、`Container Apps Jobs`、`App Service` のいずれかを選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
 
@@ -191,16 +207,16 @@ Terraform などで同じ環境に同名の Job を作り直しても、Log Anal
 アプリ名とリソースグループが分かっていれば、一覧を開かずに直接指定できます。Job は `--job` でライブログを、`--execution` で指定した実行の保存済みログを開きます。
 
 ```sh
-acatail my-app -g my-resource-group
-acatail my-web-app -g my-resource-group --app-service
-acatail my-job -g my-resource-group --job
-acatail my-job -g my-resource-group --execution my-job-x1y2z3
+azlogtail my-app -g my-resource-group
+azlogtail my-web-app -g my-resource-group --app-service
+azlogtail my-job -g my-resource-group --job
+azlogtail my-job -g my-resource-group --execution my-job-x1y2z3
 ```
 
 探したい言葉が分かっているときは、`--filter` を付けると起動時から絞り込めます。画面を開いた後も `/` で変更し、Esc で解除できます。
 
 ```sh
-acatail my-app -g my-resource-group --filter 'connection timeout'
+azlogtail my-app -g my-resource-group --filter 'connection timeout'
 ```
 
 | キー | 操作 |
@@ -250,11 +266,11 @@ MacBook などで専用キーがない場合は、`Space` で次のページ、`
 
 ## セキュリティとプライバシー
 
-acatail は Azure から読み取るだけで、リソースを変更しません。
+azlogtail は Azure から読み取るだけで、リソースを変更しません。
 
-- **資格情報**：acatail はサインイン済みの Azure CLI を呼び出すだけで、独自の資格情報を持ちません。見えるのは、`az login` したアカウントが見られる範囲だけです。
+- **資格情報**：azlogtail はサインイン済みの Azure CLI を呼び出すだけで、独自の資格情報を持ちません。見えるのは、`az login` したアカウントが見られる範囲だけです。
 - **実行する Azure のコマンド**：読み取りのコマンドだけです。`account list`、`account show`、`containerapp list`、`containerapp job list`、`containerapp job show`、`containerapp env show`、`containerapp logs show`、`containerapp job logs show`、`containerapp job execution list`、`monitor log-analytics query` を使います。
-- **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`acatail upgrade` を実行したときに通信します。毎日の確認は `ACATAIL_NO_UPDATE_CHECK=1` で止められます。テレメトリは送りません。
+- **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`azlogtail upgrade` を実行したときに通信します。毎日の確認は `ACATAIL_NO_UPDATE_CHECK=1` で止められます。テレメトリは送りません。
 - **手元に保存するもの**：一覧をすぐ表示するために、リソース名、ID、Log Analytics ワークスペースの ID をユーザーのキャッシュディレクトリに保存します。本人しか読めない権限で保存します。ログの中身は、`w` を押したとき以外はディスクに保存しません。スクリーンショットは、SSH 越しなどでクリップボードを使えないときだけファイルに保存します。
 - **リリース**：リリースのアーカイブには、SHA-256 のチェックサムとビルドの来歴の証明（attestation）が付いています。ダウンロードした物の確かめ方と脆弱性の報告先は [SECURITY.md](SECURITY.md) にあります。
 
@@ -283,5 +299,5 @@ mise run demo
 
 1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acatail` にタグを push できる権限が必要です。
 2. `CHANGELOG.md` に `## [0.2.1] - YYYY-MM-DD` の節を追加してコミットします。リリースノートはこの節から作られ、節がないとワークフローは失敗します。
-3. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストを実行してタグを push すると、GitHub Actions が4種類のアーカイブと `checksums.txt` を公開し、変更履歴の節をリリースノートにします。
+3. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストとタグの push を行います。GitHub Actions が、新旧のコマンド名で4つのプラットフォーム向けにアーカイブを公開します。`checksums.txt` とリリースノートも公開します。
 4. ワークフローはリリースの `checksums.txt` から Homebrew の Formula を生成し、[tap](https://github.com/nitaking/homebrew-tap) にコミットします。この手順には、tap への書き込み権限を持つトークンをリポジトリの Secret `HOMEBREW_TAP_TOKEN` に登録しておく必要があります。未登録の場合は、リリース公開後に手元で `mise run tap -- v0.2.1` を実行します。`gh` のログインを使って同じ更新を行います。

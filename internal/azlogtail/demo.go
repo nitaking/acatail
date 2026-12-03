@@ -1,4 +1,4 @@
-package main
+package azlogtail
 
 import (
 	"context"
@@ -314,7 +314,7 @@ func demoAzureJSON(args []string, now time.Time) (any, error) {
 	case command == "monitor log-analytics query --workspace="+demoArg(args, "workspace"):
 		return demoQuery(sub, demoArg(args, "analytics-query"), now)
 	}
-	return nil, fmt.Errorf("ERROR: 'acatail --demo' does not simulate 'az %s'", strings.Join(args, " "))
+	return nil, fmt.Errorf("ERROR: 'azlogtail --demo' does not simulate 'az %s'", strings.Join(args, " "))
 }
 
 func demoQuery(sub demoSubscription, query string, now time.Time) (any, error) {

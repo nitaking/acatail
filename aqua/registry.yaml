@@ -1,8 +1,9 @@
 packages:
-  - type: github_release
+  - &legacy
+    type: github_release
     repo_owner: nitaking
     repo_name: acatail
-    description: View Azure Container Apps and Job logs in a terminal.
+    description: Compatibility command for azlogtail.
     asset: 'acatail_{{.OS}}_{{.Arch}}.tar.gz'
     supported_envs:
       - darwin/amd64
@@ -20,3 +21,9 @@ packages:
       pattern:
         checksum: '^([a-f0-9]{64})'
         file: '^[a-f0-9]{64}\s+(\S+)$'
+  - <<: *legacy
+    name: nitaking/acatail/azlogtail
+    description: View Azure Container Apps, Jobs, and App Service logs in a terminal.
+    asset: 'azlogtail_{{.OS}}_{{.Arch}}.tar.gz'
+    files:
+      - name: azlogtail

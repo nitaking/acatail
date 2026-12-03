@@ -1,13 +1,13 @@
-# Records docs/demo.gif from `acatail --demo`.
+# Records docs/demo.gif from `azlogtail --demo`.
 #
-#   go build -o acatail . && PATH="$PWD:$PATH" vhs docs/demo.tape
+#   go build -o azlogtail ./cmd/azlogtail && PATH="$PWD:$PATH" vhs docs/demo.tape
 #
 # The demo needs no Azure account, so anyone can record it again.
 # ACATAIL_KEYCAST=1 shows the pressed keys on the bottom line.
 
 Output docs/demo.gif
 
-Require acatail
+Require azlogtail
 
 Set Shell bash
 Set FontSize 22
@@ -27,7 +27,7 @@ Type "export ACATAIL_KEYCAST=1 && clear"
 Enter
 Show
 
-Type "acatail --demo"
+Type "azlogtail --demo"
 Sleep 400ms
 Enter
 Sleep 1.5s

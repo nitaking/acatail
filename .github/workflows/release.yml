@@ -29,7 +29,7 @@ jobs:
       # Lets users check, with gh attestation verify, that an archive was built here.
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/acatail_*.tar.gz
+          subject-path: dist/*_*.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: release-assets
@@ -58,7 +58,7 @@ jobs:
             flags+=(--prerelease)
           fi
           bash scripts/release-notes.sh "$TAG" > notes.md
-          gh release create "$TAG" "${flags[@]}" --title "acatail $TAG" --notes-file notes.md dist/acatail_*.tar.gz dist/checksums.txt
+          gh release create "$TAG" "${flags[@]}" --title "azlogtail $TAG" --notes-file notes.md dist/*_*.tar.gz dist/checksums.txt
 
   tap:
     needs: publish

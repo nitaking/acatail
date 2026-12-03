@@ -1,8 +1,19 @@
 # Changelog
 
-All notable changes to acatail are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to azlogtail (formerly acatail) are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-03
+
+### Changed
+
+- The command is now `azlogtail`. Existing `acatail` installations and settings still work. If you installed a release binary, run `acatail upgrade && acatail migrate` to add the new command. See the [migration instructions](https://github.com/nitaking/acatail#migrate-from-acatail) for package managers and Go.
+- Press `z` while a log pane is focused to toggle full-width display, including for live logs.
+
+### Added
+
+- Select an App Service web app to follow live logs from its production slot, or open it directly with `azlogtail <app> -g <resource-group> --app-service`.
 
 ## [0.6.0] - 2026-12-03
 
@@ -95,7 +106,8 @@ All notable changes to acatail are listed here. The format follows [Keep a Chang
 - Pretty-printed JSON and SQL views.
 - Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
 
-[Unreleased]: https://github.com/nitaking/acatail/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/nitaking/acatail/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/nitaking/acatail/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nitaking/acatail/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nitaking/acatail/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/nitaking/acatail/compare/v0.3.1...v0.4.0
