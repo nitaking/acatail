@@ -2,11 +2,11 @@
 
 English · [日本語](README.ja.md)
 
-[![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
-[![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nitaking/azlogtail?sort=semver)](https://github.com/nitaking/azlogtail/releases/latest)
+[![CI](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
-[![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
+[![Downloads](https://img.shields.io/github/downloads/nitaking/azlogtail/total)](https://github.com/nitaking/azlogtail/releases)
 
 `azlogtail` is a terminal UI (TUI) for logs from Azure Container Apps, Container Apps Jobs, and App Service web apps. Follow live logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
@@ -88,6 +88,8 @@ On macOS, [Malt](https://github.com/indaco/malt) can install from the same [tap]
 malt install nitaking/tap/azlogtail
 ```
 
+If you already have the tap, run `malt tap --refresh nitaking/tap` before installing. Malt pins taps to a commit, so an older pin may not include `azlogtail`.
+
 Run `azlogtail --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:
 
 ```sh
@@ -124,7 +126,7 @@ If you use aqua's policy feature, allow the `acatail` registry in your policy fi
 
 ### Other options
 
-Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`; the module builds with Go 1.26 or later.
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`; the module builds with Go 1.26 or later.
 
 ### Migrate from `acatail`
 

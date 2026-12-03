@@ -6,7 +6,7 @@ Security fixes are released for the latest version only. Run `acatail --version`
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/nitaking/acatail/security/advisories/new). Please don't open a public issue.
+Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/nitaking/azlogtail/security/advisories/new). Please don't open a public issue.
 
 Include the acatail version, your OS, and the steps to reproduce.
 

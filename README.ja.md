@@ -2,11 +2,11 @@
 
 [English](README.md) · 日本語
 
-[![Release](https://img.shields.io/github/v/release/nitaking/acatail?sort=semver)](https://github.com/nitaking/acatail/releases/latest)
-[![CI](https://github.com/nitaking/acatail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/acatail/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nitaking/azlogtail?sort=semver)](https://github.com/nitaking/azlogtail/releases/latest)
+[![CI](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
-[![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
+[![Downloads](https://img.shields.io/github/downloads/nitaking/azlogtail/total)](https://github.com/nitaking/azlogtail/releases)
 
 `azlogtail` は、Azure Container Apps、Container Apps Jobs、App Service の Web アプリのログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
@@ -88,6 +88,8 @@ macOS では、[Malt](https://github.com/indaco/malt) でも同じ [tap](https:/
 malt install nitaking/tap/azlogtail
 ```
 
+登録済みの tap を使う場合は、インストール前に `malt tap --refresh nitaking/tap` を実行してください。Malt は登録時のコミットを使うため、古いコミットには `azlogtail` がない場合があります。
+
 `azlogtail --demo` で動作を試せます。Malt でインストール済みの場合は、tap を更新してからアップグレードします。
 
 ```sh
@@ -124,7 +126,7 @@ aqua のポリシー機能を使っている場合は、先にポリシーファ
 
 ### その他の方法
 
-macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/acatail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
 
 ### acatail からの移行
 
