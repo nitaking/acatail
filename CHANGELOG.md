@@ -4,6 +4,10 @@ All notable changes to azlogtail (formerly acatail) are listed here. The format 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
+### Added
+
 - Homebrew and Malt install `atail` as a shortcut for `azlogtail`.
 
 ## [0.8.0] - 2026-12-03
@@ -120,7 +124,8 @@ All notable changes to azlogtail (formerly acatail) are listed here. The format 
 - Pretty-printed JSON and SQL views.
 - Prebuilt binaries for macOS and Linux on amd64 and arm64, published from GitHub Actions with `checksums.txt`.
 
-[Unreleased]: https://github.com/nitaking/azlogtail/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/nitaking/azlogtail/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/nitaking/azlogtail/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/nitaking/azlogtail/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nitaking/azlogtail/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nitaking/azlogtail/compare/v0.5.0...v0.6.0

@@ -111,11 +111,11 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.8.0
+    ref: v0.9.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail/azlogtail@v0.8.0
+  - name: nitaking/acatail/azlogtail@v0.9.0
     registry: acatail
 ```
 
@@ -128,7 +128,7 @@ If you use aqua's policy feature, allow the `acatail` registry in your policy fi
 
 ### Other options
 
-Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0`; the module builds with Go 1.26 or later.
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.9.0`; the module builds with Go 1.26 or later.
 
 ### Migrate from `acatail`
 
@@ -140,7 +140,7 @@ Your old command and settings still work. To switch, use the instructions for yo
 | Homebrew | Run `brew install nitaking/tap/azlogtail`. |
 | Malt | Refresh the tap and run `malt install nitaking/tap/azlogtail`. |
 | aqua | Update the registry ref and replace the package in `aqua.yaml` as shown above. Then run `aqua install`. |
-| Go | Run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0`. |
+| Go | Run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.9.0`. |
 
 Run `azlogtail --version` to check the switch. With aqua, run `aqua exec -- azlogtail --version`.
 

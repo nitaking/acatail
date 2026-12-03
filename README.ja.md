@@ -111,11 +111,11 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.8.0
+    ref: v0.9.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail/azlogtail@v0.8.0
+  - name: nitaking/acatail/azlogtail@v0.9.0
     registry: acatail
 ```
 
@@ -128,7 +128,7 @@ aqua のポリシー機能を使っている場合は、先にポリシーファ
 
 ### その他の方法
 
-macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
+macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https://github.com/nitaking/azlogtail/releases/latest) から取得できます。Go の開発者は `go install github.com/nitaking/acatail/cmd/azlogtail@v0.9.0` でも導入できます。モジュールは Go 1.26 以降でビルドできます。
 
 ### acatail からの移行
 
@@ -140,7 +140,7 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 | Homebrew | `brew install nitaking/tap/azlogtail` を実行します。 |
 | Malt | tap を更新し、`malt install nitaking/tap/azlogtail` を実行します。 |
 | aqua | 上の例に合わせてレジストリの `ref` とパッケージ名を変更します。そのあと `aqua install` を実行します。 |
-| Go | `go install github.com/nitaking/acatail/cmd/azlogtail@v0.8.0` を実行します。 |
+| Go | `go install github.com/nitaking/acatail/cmd/azlogtail@v0.9.0` を実行します。 |
 
 切り替え後は、`azlogtail --version` で確認できます。aqua で入れた場合は `aqua exec -- azlogtail --version` を使います。
 
