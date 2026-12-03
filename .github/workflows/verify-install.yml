@@ -113,11 +113,11 @@ jobs:
               repo_name: acatail
               ref: $TAG
               path: aqua/registry.yaml
-           packages:
-             - name: nitaking/acatail@$TAG
-               registry: acatail
-             - name: nitaking/acatail/azlogtail@$TAG
-               registry: acatail
+          packages:
+            - name: nitaking/acatail@$TAG
+              registry: acatail
+            - name: nitaking/acatail/azlogtail@$TAG
+              registry: acatail
           EOF
           # A policy registry entry with ref set never matches; leave it out.
           cat > aqua-policy.yaml <<EOF
