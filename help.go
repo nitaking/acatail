@@ -39,6 +39,7 @@ Type        Filter the list
 ↑ / ↓       Move the selection
 Enter       Select the resource or focus the saved logs
 Tab         Switch between the list and logs
+z           With logs focused, toggle full-width display
 F2          Open execution history for the selected job
 F5          Refresh the execution list
 Ctrl+O      Open the selected item in the Azure portal
@@ -47,7 +48,6 @@ Esc         Clear the list filter or go back
 JOB LOGS
 h           Open execution history from live logs
 c           Switch containers in live logs
-z           Expand saved logs or event details
 b           Return focus to the execution list
 
 `

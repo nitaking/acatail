@@ -21,9 +21,12 @@ type choice struct {
 	info             []string // extra lines for the preview pane, such as an execution's times
 }
 
+const appServiceKind = "app-service"
+
 var resourceKinds = []choice{
 	{name: "Container Apps", detail: "services", id: "apps"},
 	{name: "Container Apps Jobs", detail: "scheduled, event-driven or manual workloads", id: "jobs"},
+	{name: "App Service", detail: "web apps", id: appServiceKind},
 }
 
 // listReq names one list the picker can show: subscriptions, the apps or
@@ -82,7 +85,7 @@ type picker struct {
 	stopLogs        func()
 	streaming       choice // row whose logs are shown in the right pane
 	logFocus        bool   // the right pane has keyboard focus
-	zoomed          bool   // saved logs fill the screen
+	zoomed          bool   // logs fill the screen
 	container       int    // index into streaming.containers for a job
 	previewVersion  previewReady
 	previews        map[string]history // completed previews for the current job
@@ -179,10 +182,14 @@ func (p *picker) fetch(req listReq) tea.Cmd {
 	}
 }
 
-// prefetchResources loads both lists of a subscription concurrently, so the
+// prefetchResources loads the lists of a subscription concurrently, so the
 // next list opens without waiting whichever resource type is picked.
 func (p *picker) prefetchResources(sub string) tea.Cmd {
-	return tea.Batch(p.prefetch(listReq{sub: sub, kind: "apps"}), p.prefetch(listReq{sub: sub, kind: "jobs"}))
+	cmds := make([]tea.Cmd, 0, len(resourceKinds))
+	for _, kind := range resourceKinds {
+		cmds = append(cmds, p.prefetch(listReq{sub: sub, kind: kind.id}))
+	}
+	return tea.Batch(cmds...)
 }
 
 func (p *picker) applyLoaded(msg choicesLoaded) tea.Cmd {
@@ -319,17 +326,14 @@ func (p *picker) openSavedLogs(run choice) tea.Cmd {
 		p.logView.az = p.az
 		p.logView.history, p.logView.ended, p.logView.received = saved, true, len(saved.entries) != 0
 		p.logView.embedded, p.logView.inactive = true, true
-		p.logView.paneKeys = "z Expand  "
 		p.streaming = run
 		p.resizeLogs()
 		return nil
 	}
-	cmd := p.openLogs(o, run)
-	p.logView.paneKeys = "z Expand  "
-	return cmd
+	return p.openLogs(o, run)
 }
 
-func (p *picker) zoomHistory(zoom bool) {
+func (p *picker) zoomLogs(zoom bool) {
 	p.zoomed = zoom
 	p.logView.embedded = !zoom
 	p.logView.backToList = zoom
@@ -419,22 +423,20 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				switch key.String() {
 				case "tab":
 					if p.zoomed {
-						p.zoomHistory(false)
+						p.zoomLogs(false)
 					}
 					return p, p.setLogFocus(false)
 				case "z":
-					if p.job.name != "" || p.logView.inspector != nil || p.zoomed {
-						p.zoomHistory(!p.zoomed)
-						return p, nil
-					}
+					p.zoomLogs(!p.zoomed)
+					return p, nil
 				case "b":
 					if p.job.name != "" {
-						p.zoomHistory(false)
+						p.zoomLogs(false)
 						return p, p.setLogFocus(false)
 					}
 				case "esc":
 					if p.zoomed && p.logView.inspector != nil {
-						p.zoomHistory(false)
+						p.zoomLogs(false)
 					}
 				case "h":
 					if p.kind == "jobs" && p.job.name == "" {
@@ -442,7 +444,9 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 				case "c":
 					if p.kind == "jobs" && p.job.name == "" && len(job.containers) > 1 {
+						zoomed := p.zoomed
 						cmd := p.openJobLive(job, (p.container+1)%len(job.containers))
+						p.zoomLogs(zoomed)
 						return p, tea.Batch(cmd, p.setLogFocus(true))
 					}
 				}
@@ -548,6 +552,7 @@ func (p *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case p.kind == "jobs":
 				return p, p.openJobLive(picked, 0)
 			}
+			o.appService = p.kind == appServiceKind
 			return p, p.openLogs(o, picked)
 		}
 	}
@@ -647,6 +652,8 @@ func (p *picker) listLines(width int) []string {
 		title, empty = "Select a Container Apps Job / "+sub, "No Container Apps Jobs in this subscription."
 	case p.kind == "apps":
 		title, empty = "Select a Container App / "+sub, "No Container Apps in this subscription."
+	case p.kind == appServiceKind:
+		title, empty = "Select an App Service web app / "+sub, "No App Service web apps in this subscription."
 	case p.subscription.id != "":
 		title = "Select a resource type / " + sub
 	}
@@ -787,8 +794,11 @@ func listSubscriptions(ctx context.Context, az string) ([]choice, error) {
 
 func listResources(ctx context.Context, az, sub, kind string) ([]choice, error) {
 	args := []string{"containerapp"}
-	if kind == "jobs" {
+	switch kind {
+	case "jobs":
 		args = append(args, "job")
+	case appServiceKind:
+		args = []string{"webapp"}
 	}
 	apps, err := azureList[struct {
 		Name, ResourceGroup, ID string
@@ -911,7 +921,10 @@ func (p *picker) portalTarget() (portalTarget, bool) {
 		return portalTarget{subscription: p.subscription.id}, true
 	case p.kind != "" && p.selected < len(rows):
 		row := rows[p.selected]
-		return portalTarget{subscription: p.subscription.id, group: row.detail, name: row.name, job: p.kind == "jobs"}, true
+		return portalTarget{
+			subscription: p.subscription.id, group: row.detail, name: row.name,
+			job: p.kind == "jobs", appService: p.kind == appServiceKind,
+		}, true
 	}
 	return portalTarget{}, false
 }

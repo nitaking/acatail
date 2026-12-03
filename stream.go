@@ -31,14 +31,22 @@ func streamAzure(ctx context.Context, az string, args []string, events chan<- st
 		return demoAzureStream(ctx, args, events)
 	}
 	cmd := exec.CommandContext(ctx, az, args...)
-	// Azure CLI prints JSON through Python; a pipe otherwise buffers live output.
+	// A pipe otherwise buffers live output from the Azure CLI's Python process.
 	cmd.Env = append(cmd.Environ(), "PYTHONUNBUFFERED=1")
 	cmd.WaitDelay = 2 * time.Second
+	appService := len(args) >= 3 && args[0] == "webapp" && args[1] == "log" && args[2] == "tail"
 	var diagnostic stderrTail
-	cmd.Stderr = &diagnostic
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("open az log stream: %w", err)
+	}
+	if appService {
+		// az webapp log tail emits the stream as WARNING records on stderr.
+		// Keep those records enabled even if the user's CLI defaults hide them.
+		cmd.Env = append(cmd.Env, "AZURE_CORE_ONLY_SHOW_ERRORS=false", "AZURE_CORE_NO_COLOR=true")
+		cmd.Stderr = cmd.Stdout
+	} else {
+		cmd.Stderr = &diagnostic
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start Azure CLI: %w", err)
@@ -49,22 +57,43 @@ func streamAzure(ctx context.Context, az string, args []string, events chan<- st
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(make([]byte, 64<<10), 1<<20)
 	receivedLog := false
+	var streamErr error
 	for scanner.Scan() {
-		if len(scanner.Bytes()) == 0 {
+		line := scanner.Text()
+		if appService {
+			switch {
+			case line == "ERROR: Log stream interrupted. Exiting live log stream.":
+				streamErr = errors.New("App Service log stream was interrupted")
+			case strings.HasPrefix(line, "Exception in thread ") && strings.HasSuffix(line, " (_get_log):"):
+				streamErr = errors.New("Azure CLI's App Service log stream stopped unexpectedly")
+			case strings.HasPrefix(line, "ERROR:"):
+				_, _ = diagnostic.Write([]byte(line + "\n"))
+				continue
+			default:
+				line = strings.TrimPrefix(line, "WARNING: ")
+			}
+			if streamErr != nil {
+				break
+			}
+		}
+		if line == "" {
 			continue
 		}
-		if !sendEvent(ctx, events, streamEvent{entry: parseLog(scanner.Text())}) {
+		if !sendEvent(ctx, events, streamEvent{entry: parseLog(line)}) {
 			break
 		}
 		receivedLog = true
 	}
 	readErr := scanner.Err()
-	if readErr != nil {
+	if readErr != nil || streamErr != nil {
 		_ = cmd.Process.Kill()
 	}
 	waitErr := cmd.Wait()
 	if ctx.Err() != nil {
 		return nil
+	}
+	if streamErr != nil {
+		return streamErr
 	}
 	if readErr != nil {
 		return fmt.Errorf("read az log stream: %w", readErr)

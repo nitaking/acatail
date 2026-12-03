@@ -32,6 +32,7 @@ type options struct {
 	demo                                                   bool // browse generated Azure resources
 	liveDemo                                               bool // follow one generated app's live logs
 	job                                                    bool
+	appService                                             bool
 	showVersion                                            bool
 	upgrade                                                bool       // replace this binary with the latest release
 	cache                                                  *diskCache // nil in demo mode
@@ -47,25 +48,27 @@ func parseArgs(args []string, output io.Writer) (options, error) {
 	flags.StringVar(&o.replica, "replica", "", "Target replica")
 	flags.StringVar(&o.container, "container", "", "Target container")
 	flags.BoolVar(&o.job, "job", false, "Open a Container Apps job's live logs instead of an app's")
+	flags.BoolVar(&o.appService, "app-service", false, "Open an App Service web app's live logs")
 	flags.StringVar(&o.historyExecution, "execution", "", "Open the saved logs of this job execution")
 	flags.StringVar(&o.initialQuery, "filter", "", "Show logs containing this text (case-insensitive)")
-	flags.BoolVar(&o.demo, "demo", false, "Browse sample apps, jobs and saved logs without Azure")
+	flags.BoolVar(&o.demo, "demo", false, "Browse sample resources and logs without Azure")
 	flags.BoolVar(&o.liveDemo, "live-demo", false, "Follow a sample app's live logs without Azure")
 	help := flags.BoolP("help", "h", false, "Show help")
 	flags.BoolVar(&o.showVersion, "version", false, "Print the installed version")
 	flags.Usage = func() {
-		fmt.Fprintln(output, `acatail — Browse Azure Container Apps and Jobs console logs
+		fmt.Fprintln(output, `acatail — Browse logs from Azure Container Apps, Jobs, and App Service
 
 Usage: acatail [--filter text]
        acatail <app> -g <resource-group> [flags]
        acatail <job> -g <resource-group> --job [--execution name] [flags]
+       acatail <web-app> -g <resource-group> --app-service [flags]
        acatail --demo | --live-demo [--filter text]
        acatail upgrade
 
 Examples:
   acatail --demo                                Browse sample apps and jobs without Azure
   acatail --live-demo                           Follow a sample app's live logs without Azure
-  acatail                                       Choose an app or job after az login
+  acatail                                       Choose a resource after az login
   acatail my-app -g my-group --filter timeout   Open an app's logs directly
   acatail my-job -g my-group --execution my-job-x1y2z3
                                                 Open a job execution's saved logs
@@ -112,6 +115,10 @@ Flags:`)
 		return o, errors.New("specify an app and resource group, or use --demo or --live-demo with an optional --filter")
 	}
 	o.app = flags.Arg(0)
+	if o.appService && (o.job || flags.Changed("execution") || flags.Changed("revision") ||
+		flags.Changed("replica") || flags.Changed("container")) {
+		return o, errors.New("--app-service cannot be used with --job, --execution, --revision, --replica or --container")
+	}
 	if o.historyExecution != "" {
 		o.job = true
 	}
@@ -119,6 +126,13 @@ Flags:`)
 }
 
 func (o options) azureArgs() []string {
+	if o.appService {
+		args := []string{"webapp", "log", "tail", "--name=" + o.app, "--resource-group=" + o.group, "--output=none"}
+		if o.subscription != "" {
+			args = append(args, "--subscription="+o.subscription)
+		}
+		return args
+	}
 	args := []string{"containerapp"}
 	if o.job {
 		args = append(args, "job")

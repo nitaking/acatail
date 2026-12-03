@@ -8,15 +8,25 @@
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
 [![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
-`acatail` は、Azure Container Apps と Azure Container Apps Jobs のログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
+`acatail` は、Azure Container Apps、Container Apps Jobs、App Service の Web アプリのログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
 
 ![acatail --demo の操作：Container App のライブログ、ジョブの実行履歴の失敗だけへの絞り込み、失敗したクエリの SQL 表示](docs/demo.gif)
 
 [主な機能](#主な機能) · [比較](#類似ツールとの比較) · [インストール](#インストール) · [クイックスタート](#クイックスタート) · [使い方](#使い方) · [セキュリティとプライバシー](#セキュリティとプライバシー) · [開発](#開発)
 
+## 対応する Azure サービス
+
+| サービス | ライブログ | 保存ログ |
+| --- | --- | --- |
+| Azure Container Apps | 対応 | 未対応 |
+| Azure Container Apps Jobs | 対応 | Job の実行履歴から閲覧できる |
+| Azure App Service Web Apps | 運用スロットに対応 | 未対応 |
+
+Azure Functions と Azure API Management には対応していません。
+
 ## 主な機能
 
-- Container Apps と Jobs のライブログを追えます。一時停止や最新行への移動もできます。
+- Container Apps、Jobs、App Service の Web アプリのライブログを追えます。一時停止や最新行への移動もできます。
 - Job の実行履歴から、保存済みログを KQL なしで開けます。
 - Azure の実行一覧に出てこない実行も、過去 30 日分のログが Log Analytics に残っていれば見つけられます。
 - ログレベルやキーワードで絞り込めます。
@@ -118,7 +128,7 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 `acatail --demo` を実行すると、Azure に接続せずに操作を試せます。
 
-- サンプルのショップのサブスクリプション、Container Apps、12 個のジョブが表示されます。
+- サンプルのショップのサブスクリプション、Container Apps、App Service の Web アプリ、12 個のジョブが表示されます。
 - ライブログの表示、実行履歴の閲覧、保存済みログの JSON や SQL の確認まで、実際と同じ画面で試せます。
 
 1 つのアプリのライブログだけを見るときは、`acatail --live-demo` を実行します。
@@ -139,23 +149,24 @@ acatail
 
 acatail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`acatail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
 
-サブスクリプションを選んでから `Container Apps` または `Container Apps Jobs` を選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
+サブスクリプションを選んでから、`Container Apps`、`Container Apps Jobs`、`App Service` のいずれかを選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
 
 一覧は前回の起動時に取得したものをすぐに表示し、裏で Azure から最新の一覧を取り直します。取り直している間は、左下に `⟳ Refreshing` と表示します。届いた一覧に置き換わっても、カーソルは同じ行に残ります。
 
 待ち時間を減らすため、次に開きそうな一覧は先に取得しておきます。
 
-- サブスクリプションを選ぶと、その App と Job の一覧を並行して取得する
+- サブスクリプションを選ぶと、リソースの種類ごとに一覧を並行して取得する
 - Job のライブログを開くと、実行履歴と Log Analytics に残っている実行を並行して取得する
 
 取得した一覧とワークスペースは `~/Library/Caches/acatail`（Linux では `~/.cache/acatail`）に保存します。保存先を変えるには、環境変数 `ACATAIL_CACHE_DIR` を指定します。
 
-Container App と Job の一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
+リソースの一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
 
 | キー | 操作 |
 | --- | --- |
 | Enter | 左で選んだ対象のライブログを右に表示する。別の対象を選ぶと切り替わる |
 | Tab | 左の一覧と右のログの間でキー操作の対象を切り替える |
+| `z` | 右のログにフォーカスがあるとき、左右表示と全幅表示を切り替える |
 | Esc | 左にフォーカスがあるとき、ログを閉じて前の一覧に戻る |
 | `F2` | Job 一覧で選んでいる Job の実行履歴を直接開く |
 | `h` | 右にフォーカスがあるとき、表示中の Job の実行履歴を開く |
@@ -164,6 +175,8 @@ Container App と Job の一覧は、画面が左右に分かれます。左の�
 右のログを絞り込んだり検索したりするには、Tab で右に移ってから後述のキーを使います。表示中の対象には一覧で `*` が付きます。
 
 Job のライブログには Azure CLI の `containerapp` 拡張機能が必要です。実行やレプリカが見つからない場合は、その Job の実行履歴を開きます。
+
+App Service では、運用スロットのライブログを表示します。事前に Azure ポータルの「監視」にある「App Service ログ」で、見たいログを有効にしてください。取得には [`az webapp log tail`](https://learn.microsoft.com/ja-jp/azure/app-service/troubleshoot-diagnostic-logs#stream-logs) を使います。Linux の App Service プランによっては、このコマンドが動かない場合があります。
 
 実行履歴では、左でカーソルを合わせた実行のログを右に表示します。Enter または Tab で右に移ると、ログの検索や詳細表示ができます。`z` でログを全幅に広げ、もう一度 `z` を押すと左右の表示に戻ります。`b` で実行一覧にフォーカスを戻せます。
 
@@ -179,6 +192,7 @@ Terraform などで同じ環境に同名の Job を作り直しても、Log Anal
 
 ```sh
 acatail my-app -g my-resource-group
+acatail my-web-app -g my-resource-group --app-service
 acatail my-job -g my-resource-group --job
 acatail my-job -g my-resource-group --execution my-job-x1y2z3
 ```

@@ -29,6 +29,8 @@ type demoApp struct {
 	profile     string
 }
 
+var demoWebApp = demoApp{"customer-portal", "shop-platform", []string{"web"}, "web"}
+
 type demoJob struct {
 	name, group string
 	containers  []string
@@ -272,6 +274,8 @@ func demoAzureJSON(args []string, now time.Time) (any, error) {
 			rows = append(rows, resource("containerApps", a.name, a.group, a.containers))
 		}
 		return rows, nil
+	case strings.HasPrefix(command, "webapp list"):
+		return []obj{{"name": demoWebApp.name, "resourceGroup": demoWebApp.group}}, nil
 	case strings.HasPrefix(command, "containerapp job list"):
 		var rows []obj
 		for _, j := range sub.jobs {
@@ -344,7 +348,7 @@ func demoQuery(sub demoSubscription, query string, now time.Time) (any, error) {
 	return []obj{}, nil
 }
 
-// demoAzureStream answers `az containerapp [job] logs show --follow`.
+// demoAzureStream answers the live log commands for the demo resources.
 func demoAzureStream(ctx context.Context, args []string, events chan<- streamEvent) error {
 	if err := demoLatency(ctx, args); err != nil {
 		return nil
@@ -354,6 +358,15 @@ func demoAzureStream(ctx context.Context, args []string, events chan<- streamEve
 		return err
 	}
 	name, container := demoArg(args, "name"), demoArg(args, "container")
+	if len(args) > 0 && args[0] == "webapp" {
+		if name != demoWebApp.name {
+			return fmt.Errorf("App Service web app %q not found", name)
+		}
+		g := newDemoGen(demoHash(name, time.Now().UnixNano()), time.Now().UTC().Add(-5*time.Minute), demoWebApp.containers)
+		return g.follow(ctx, demoWebApp.containers[0], func(_ time.Time, line string) bool {
+			return sendEvent(ctx, events, streamEvent{entry: parseLog(line)})
+		}, func(int) { g.appStep(demoWebApp) })
+	}
 	send := func(t time.Time, line string) bool {
 		envelope, _ := json.Marshal(map[string]string{"TimeStamp": t.Format(time.RFC3339Nano), "Log": line})
 		return sendEvent(ctx, events, streamEvent{entry: parseLog(string(envelope))})
