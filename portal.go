@@ -17,6 +17,7 @@ import (
 type portalTarget struct {
 	subscription, group, name string
 	job                       bool
+	appService                bool
 }
 
 var subscriptionGUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -24,11 +25,14 @@ var subscriptionGUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-
 func (t portalTarget) url() string {
 	path := "/subscriptions/" + url.PathEscape(t.subscription)
 	if t.group != "" && t.name != "" {
-		kind := "containerApps"
-		if t.job {
-			kind = "jobs"
+		provider := "Microsoft.App/containerApps"
+		switch {
+		case t.job:
+			provider = "Microsoft.App/jobs"
+		case t.appService:
+			provider = "Microsoft.Web/sites"
 		}
-		path += "/resourceGroups/" + url.PathEscape(t.group) + "/providers/Microsoft.App/" + kind + "/" + url.PathEscape(t.name)
+		path += "/resourceGroups/" + url.PathEscape(t.group) + "/providers/" + provider + "/" + url.PathEscape(t.name)
 	}
 	return "https://portal.azure.com/#@/resource" + path + "/overview"
 }

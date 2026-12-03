@@ -486,6 +486,78 @@ func TestAzureHelper(t *testing.T) {
 	os.Exit(1)
 }
 
+func TestAppServicePickerStreamsAzureCLIWarnings(t *testing.T) {
+	// Arrange
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	az := filepath.Join(t.TempDir(), "az")
+	if err := os.WriteFile(az, []byte(`#!/bin/sh
+case "$*" in
+  "webapp list --subscription=sub-id --output json --only-show-errors")
+    printf '%s\n' '[{"name":"shop","resourceGroup":"web"}]'
+    ;;
+  "webapp log tail --name=shop --resource-group=web --output=none --subscription=sub-id")
+    [ "$AZURE_CORE_ONLY_SHOW_ERRORS" = false ] && [ "$AZURE_CORE_NO_COLOR" = true ] || exit 2
+    printf '%s\n' 'WARNING: {"level":"info","message":"request complete"}' >&2
+    printf '%s\n' 'ERROR: Log stream interrupted. Exiting live log stream.' >&2
+    kill -STOP "$$"
+    ;;
+  *) exit 3 ;;
+esac
+`), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	p := newPicker(ctx, az, options{})
+	defer p.closeLogs()
+	p.subscription = choice{name: "Test", id: "sub-id"}
+	p.selected = 2
+	enter := tea.KeyMsg{Type: tea.KeyEnter}
+
+	// Act
+	_, load := p.Update(enter)
+	p.Update(load())
+	p.Update(enter)
+
+	// Assert
+	if p.logView == nil {
+		t.Fatalf("App Service web app was not opened: %s", p.View())
+	}
+	wantPath := "/providers/Microsoft.Web/sites/shop/overview"
+	if target, ok := p.portalTarget(); !ok || !strings.HasSuffix(target.url(), wantPath) || target != p.logView.portal {
+		t.Fatalf("picker and viewer must link to the web app: %+v, %+v", target, p.logView.portal)
+	}
+	event := <-p.logView.events
+	if event.err != nil || !event.entry.isJSON || event.entry.message != "request complete" {
+		t.Fatalf("warning record should be parsed as an application log: %+v", event)
+	}
+	if event := <-p.logView.events; event.err == nil || !strings.Contains(event.err.Error(), "interrupted") {
+		t.Fatalf("expected a stream interruption: %+v", event)
+	}
+}
+
+func TestPickerTogglesFullWidthLiveLogs(t *testing.T) {
+	// Arrange
+	p := newPicker(context.Background(), demoAzure, options{})
+	p.kind = appServiceKind
+	v := newViewer(options{app: "shop", appService: true, initialQuery: "request"}, nil)
+	v.embedded, v.inactive = true, true
+	p.logView = v
+	p.Update(tea.WindowSizeMsg{Width: 120, Height: 10})
+	_, splitWidth := p.paneWidths()
+	zoom := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'z'}}
+
+	// Act
+	p.Update(tea.KeyMsg{Type: tea.KeyTab})
+	p.Update(zoom)
+	expanded := !p.splitView() && v.width == 120 && strings.Contains(p.View(), "z Split")
+	p.Update(zoom)
+
+	// Assert
+	if !expanded || !p.splitView() || !p.logFocus || p.logView != v || v.width != splitWidth || v.query != "request" {
+		t.Fatalf("zoom should resize the same live viewer and preserve its focus and filter")
+	}
+}
+
 func TestAzureJSONRetriesConnectionReset(t *testing.T) {
 	// Arrange
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

@@ -8,15 +8,25 @@ English · [日本語](README.ja.md)
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
 [![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
-`acatail` is a terminal UI (TUI) for Azure Container Apps and Azure Container Apps Jobs logs. Follow live console logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
+`acatail` is a terminal UI (TUI) for logs from Azure Container Apps, Container Apps Jobs, and App Service web apps. Follow live logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
 ![acatail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
 
 [Features](#features) · [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Security and privacy](#security-and-privacy) · [Development](#development)
 
+## Supported Azure services
+
+| Service | Live logs | Saved logs |
+| --- | --- | --- |
+| Azure Container Apps | Yes | No |
+| Azure Container Apps Jobs | Yes | From the job's execution history |
+| Azure App Service Web Apps | Production slot | No |
+
+Azure Functions and Azure API Management are not supported.
+
 ## Features
 
-- **Live logs** for Container Apps and Jobs, with pause and jump-to-latest.
+- **Live logs** for Container Apps, Jobs, and App Service web apps, with pause and jump-to-latest.
 - **Job execution history** with saved-log previews from Log Analytics — no KQL.
 - **Runs missing from Azure's execution list**, found from logs still in Log Analytics (last 30 days).
 - **Filtering** by log level or text.
@@ -116,7 +126,7 @@ Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https:/
 
 ## Quick start
 
-Run `acatail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `acatail --live-demo` to go straight to one app's live logs.
+Run `acatail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, App Service web apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `acatail --live-demo` to go straight to one app's live logs.
 
 To view your own logs, install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and sign in:
 
@@ -133,15 +143,18 @@ Run `acatail --help` for command-line options or `acatail --version` to check th
 
 Once a day, acatail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `acatail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
 
-Type to filter the resource list, use the arrow keys to move, and press Enter to select. A Container App, a job, or a job execution can also be opened directly:
+Choose a subscription and resource type. Type to filter the list, use the arrow keys to move, and press Enter to select. You can also open a resource directly:
 
 ```sh
 acatail my-app -g my-resource-group --filter 'connection timeout'
+acatail my-web-app -g my-resource-group --app-service
 acatail my-job -g my-resource-group --job
 acatail my-job -g my-resource-group --execution my-job-x1y2z3
 ```
 
 `--job` follows a job's live logs, and `--execution` opens the saved logs of one execution.
+
+For App Service, choose `App Service` and select a web app. Enable the logs you want under **Monitoring → App Service logs** in the Azure portal first. acatail uses [`az webapp log tail`](https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-diagnostic-logs#stream-logs), which may not work on some Linux App Service plans. App Service support covers the production slot's live stream.
 
 In a job's execution history, move the cursor to preview that run's saved logs. Press Enter to move to the log pane. From there, use the arrow keys to select a log entry and Enter to open its details.
 
@@ -155,7 +168,7 @@ In a job's execution history, move the cursor to preview that run's saved logs. 
 | `f` / `/` | Cycle log levels or search for text |
 | `Space` / `End` | Pause or resume the view; jump back to the latest logs |
 | `j` / `s` / `v` | View indented JSON, read the log's SQL field, or show the original log text |
-| `z` | Toggle full-width display for saved logs or their details |
+| `z` | Toggle full-width display when the log pane is focused |
 | `b` | Return focus to the execution list from saved logs |
 | `m` | Insert a line with the current time, to tell logs before and after a deploy or retry |
 | `y` | Copy the selected log, or the JSON, SQL, or raw text shown in its details |

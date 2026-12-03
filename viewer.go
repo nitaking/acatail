@@ -60,7 +60,8 @@ func newViewer(o options, events <-chan streamEvent) *viewer {
 		name = o.historyExecution
 	}
 	return &viewer{
-		portal: portalTarget{subscription: o.subscription, group: o.group, name: o.app, job: o.job}, name: name,
+		portal: portalTarget{subscription: o.subscription, group: o.group, name: o.app, job: o.job, appService: o.appService},
+		name:   name,
 		target: terminalText(target), events: events,
 		query: strings.TrimSpace(terminalText(o.initialQuery)), input: input, width: 80, height: 24, archived: o.historyExecution != "",
 	}
@@ -323,21 +324,25 @@ func (v *viewer) View() string {
 	}
 	help := "Enter Detail  ↑↓ Select  s SQL  j JSON  f Level  / Search  Space " + pauseAction + "  v Raw  y Copy  p Prompt  w Save  o Portal  m Mark  q Quit"
 	if v.backToList {
-		help = "z Split  b Runs  " + help
+		back := "Tab List  "
+		if v.archived {
+			back = "b Runs  "
+		}
+		help = "z Split  " + back + v.paneKeys + help
 	}
 	if v.embedded {
 		tab := "Tab List  "
 		if v.archived {
 			tab = "Tab Runs  "
 		}
-		help = tab + v.paneKeys + help
+		help = tab + "z Expand  " + v.paneKeys + help
 	}
 	if v.inactive {
-		help = "Tab Focus logs"
+		help = "Tab Focus logs, then z Expand"
 		if v.archived {
 			help = "Tab Logs  s SQL  j JSON"
 		} else if v.paneKeys != "" {
-			help += ", then " + strings.TrimSpace(v.paneKeys)
+			help += "  " + strings.TrimSpace(v.paneKeys)
 		}
 	} else if v.searching {
 		help = "Enter Apply search  Esc Cancel"
@@ -582,11 +587,14 @@ func (v *viewer) agentPrompt() (string, bool) {
 	slices.Reverse(before)
 
 	var b strings.Builder
-	b.WriteString("Help me investigate these logs from Azure Container Apps.\n\n")
-	kind := "Container App"
-	if v.portal.job {
+	service, kind := "Azure Container Apps", "Container App"
+	switch {
+	case v.portal.job:
 		kind = "Container Apps job"
+	case v.portal.appService:
+		service, kind = "Azure App Service", "App Service web app"
 	}
+	fmt.Fprintf(&b, "Help me investigate these logs from %s.\n\n", service)
 	fmt.Fprintf(&b, "- %s: `%s`\n", kind, v.portal.name)
 	if v.portal.group != "" {
 		fmt.Fprintf(&b, "- Resource group: `%s`\n", v.portal.group)
@@ -596,6 +604,8 @@ func (v *viewer) agentPrompt() (string, bool) {
 	}
 	if v.archived {
 		fmt.Fprintf(&b, "- Execution: `%s` (saved console logs from Log Analytics)\n", v.name)
+	} else if v.portal.appService {
+		b.WriteString("- Source: App Service live log stream\n")
 	} else {
 		b.WriteString("- Source: live console logs\n")
 	}

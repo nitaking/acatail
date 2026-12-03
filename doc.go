@@ -1,5 +1,5 @@
-// Command acatail is a terminal UI (TUI) for Azure Container Apps and
-// Azure Container Apps Jobs logs.
+// Command acatail is a terminal UI (TUI) for logs from Azure Container Apps,
+// Container Apps Jobs, and App Service web apps.
 //
 // Follow live console logs, or open a completed job's logs from its
 // execution history without writing a Log Analytics query. acatail uses the
