@@ -88,6 +88,8 @@ On macOS, [Malt](https://github.com/indaco/malt) can install from the same [tap]
 malt install nitaking/tap/azlogtail
 ```
 
+Homebrew and Malt also install `atail` as a shortcut for `azlogtail`. The shortcut accepts the same arguments. It is not included in v0.8.0 or earlier.
+
 If you already have the tap, run `malt tap --refresh nitaking/tap` before installing. Malt pins taps to a commit, so an older pin may not include `azlogtail`.
 
 Run `azlogtail --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:

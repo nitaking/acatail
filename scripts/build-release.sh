@@ -15,6 +15,9 @@ cd "$root"
 
 archives=()
 build_flags=(-trimpath)
+mkdir "$build/bin"
+# Malt links the prebuilt files in the archive's bin directory.
+ln -s ../azlogtail "$build/bin/atail"
 if [[ -n "${ACATAIL_VERSION:-}" ]]; then
   build_flags+=("-ldflags=-X github.com/nitaking/acatail/internal/azlogtail.releaseVersion=$ACATAIL_VERSION")
 fi
@@ -25,7 +28,11 @@ for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
   cp "$build/azlogtail" "$build/acatail"
   for name in azlogtail acatail; do
     archive="${name}_${os}_${arch}.tar.gz"
-    tar -czf "$output/$archive" -C "$build" "$name"
+    files=("$name")
+    if [[ "$name" == azlogtail ]]; then
+      files+=(bin/atail)
+    fi
+    tar -czf "$output/$archive" -C "$build" "${files[@]}"
     archives+=("$archive")
   done
 done
