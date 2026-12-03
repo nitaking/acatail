@@ -90,6 +90,7 @@ Examples:
   azlogtail my-app -g my-group --filter timeout  Open an app's logs directly
   azlogtail my-job -g my-group --execution my-job-x1y2z3
                                                 Open a job execution's saved logs
+  azlogtail cache reset                         Clear local cache entries
   azlogtail upgrade                             Upgrade a binary installed from GitHub Releases
 
 In the interactive view, press ? for keyboard shortcuts.
@@ -172,6 +173,11 @@ func (o options) azureArgs() []string {
 
 func run(args []string) error {
 	name := invokedName()
+	if (len(args) == 1 && args[0] == "cache") ||
+		(len(args) == 2 && args[0] == "cache" && (args[1] == "--help" || args[1] == "-h")) {
+		fmt.Printf("Usage: %s cache reset\n\nClear local cache entries so the next launch fetches fresh data.\n", name)
+		return nil
+	}
 	if len(args) == 2 && args[0] == "cache" && args[1] == "reset" {
 		if err := openCache().reset(); err != nil {
 			return fmt.Errorf("reset cache: %w", err)

@@ -142,7 +142,7 @@ Your old command and settings still work. To switch, use the instructions for yo
 
 Run `azlogtail --version` to check the switch. With aqua, run `aqua exec -- azlogtail --version`.
 
-The Go module path and aqua package names still use `nitaking/acatail` for compatibility. The current source writes new cache entries to `~/Library/Caches/azlogtail` on macOS or `${XDG_CACHE_HOME:-~/.cache}/azlogtail` on Linux. Existing entries are read from the old `acatail` directory when needed. To override the location, set `AZLOGTAIL_CACHE_DIR`; the old `ACATAIL_CACHE_DIR` still works.
+The Go module path and aqua package names still use `nitaking/acatail` for compatibility. The default cache directory is `~/Library/Caches/azlogtail` on macOS and `${XDG_CACHE_HOME:-~/.cache}/azlogtail` on Linux. Existing entries are read from the old `acatail` directory when needed. v0.7.0 and earlier use `acatail` as the default directory name. To override the location, set `AZLOGTAIL_CACHE_DIR`; the old `ACATAIL_CACHE_DIR` still works.
 
 ### Reset the cache
 
@@ -152,7 +152,9 @@ Quit the log viewer, then run:
 azlogtail cache reset
 ```
 
-This command is available in the current source. It deletes cache entries from the configured directory. With the default configuration, it also clears the old `acatail` cache and removes that directory if it is empty. The next launch fetches fresh data. Exported logs and your Azure CLI session are unaffected.
+This command deletes cache entries from the configured directory. With the default configuration, it also clears the old `acatail` cache and removes that directory if it is empty. The next launch fetches fresh data. Exported logs and your Azure CLI session are unaffected.
+
+The `cache reset` command was added after v0.7.0.
 
 ## Quick start
 

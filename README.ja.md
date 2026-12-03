@@ -152,7 +152,9 @@ Go のモジュールパスと aqua のパッケージ名は、互換性のた�
 azlogtail cache reset
 ```
 
-開発版で使えるコマンドです。設定済みの保存先からキャッシュを削除します。既定の設定では旧 `acatail` のキャッシュも削除し、旧ディレクトリが空になればディレクトリごと削除します。次の起動時に Azure から一覧を取り直します。書き出したログや Azure CLI のログイン状態には影響しません。
+設定済みの保存先からキャッシュを削除します。既定の設定では旧 `acatail` のキャッシュも削除し、旧ディレクトリが空になればディレクトリごと削除します。次の起動時に Azure から一覧を取り直します。書き出したログや Azure CLI のログイン状態には影響しません。
+
+`cache reset` は v0.7.0 より後に追加されたコマンドです。
 
 ## クイックスタート
 
@@ -188,7 +190,7 @@ azlogtail は1日に1回、GitHub で新しいリリースがあるかを確認�
 - サブスクリプションを選ぶと、リソースの種類ごとに一覧を並行して取得する
 - Job のライブログを開くと、実行履歴と Log Analytics に残っている実行を並行して取得する
 
-開発版では、取得した一覧やワークスペース情報を macOS なら `~/Library/Caches/azlogtail`、Linux なら `$XDG_CACHE_HOME/azlogtail`（未設定時は `~/.cache/azlogtail`）に保存します。新しい保存先に項目がなければ、従来の `acatail` ディレクトリを読みます。保存先は `AZLOGTAIL_CACHE_DIR` で変更できます。旧変数の `ACATAIL_CACHE_DIR` も引き続き使えます。
+取得した一覧やワークスペース情報は、macOS なら `~/Library/Caches/azlogtail`、Linux なら `$XDG_CACHE_HOME/azlogtail`（未設定時は `~/.cache/azlogtail`）に保存します。新しい保存先に項目がなければ、従来の `acatail` ディレクトリを読みます。v0.7.0 以前は、既定の保存先に `acatail` ディレクトリを使います。保存先は `AZLOGTAIL_CACHE_DIR` で変更できます。旧変数の `ACATAIL_CACHE_DIR` も引き続き使えます。
 
 リソースの一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
 
