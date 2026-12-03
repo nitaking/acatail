@@ -144,6 +144,31 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 Go のモジュールパスと aqua のパッケージ名は、互換性のため `nitaking/acatail` を引き続き使います。
 
+### キャッシュをクリアする
+
+先に `azlogtail` と `acatail` を終了してください。既定の保存先を使っている場合は、Bash または zsh で次のコマンドを実行します。新旧両方のキャッシュをバックアップ先に移すので、旧キャッシュも読み込まれなくなります。
+
+```sh
+case "$(uname -s)" in
+  Darwin) cache_root="$HOME/Library/Caches" ;;
+  Linux)  cache_root="${XDG_CACHE_HOME:-$HOME/.cache}" ;;
+  *)      cache_root="" ;;
+esac
+
+if [ -n "$cache_root" ] && [ -d "$cache_root" ]; then
+  backup="$(mktemp -d "$cache_root/azlogtail-cache-backup.XXXXXXXX")" &&
+    for name in azlogtail acatail; do
+      if [ -d "$cache_root/$name" ]; then
+        mv "$cache_root/$name" "$backup/"
+      fi
+    done
+fi
+```
+
+`AZLOGTAIL_CACHE_DIR` または `ACATAIL_CACHE_DIR` で専用の保存先を指定している場合は、そのディレクトリの名前を変更してください。他のツールと共有している場合は、`AZLOGTAIL_CACHE_DIR` に新しい空のディレクトリを指定すると、新しいキャッシュで起動できます。
+
+次の起動時に一覧を取り直します。書き出したログや Azure CLI のログイン状態には影響しません。
+
 ## クイックスタート
 
 `azlogtail --demo` を実行すると、Azure に接続せずに操作を試せます。

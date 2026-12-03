@@ -144,6 +144,29 @@ Run `azlogtail --version` to check the switch. With aqua, run `aqua exec -- azlo
 
 The Go module path and aqua package names still use `nitaking/acatail` for compatibility. The current source writes new cache entries to `~/Library/Caches/azlogtail` on macOS or `${XDG_CACHE_HOME:-~/.cache}/azlogtail` on Linux. Existing entries are read from the old `acatail` directory when needed. To override the location, set `AZLOGTAIL_CACHE_DIR`; the old `ACATAIL_CACHE_DIR` still works.
 
+### Reset the cache
+
+Quit `azlogtail` and `acatail` first. If you use the default cache location, run the following in Bash or zsh. It moves both cache directories into a backup so the old cache cannot be loaded again.
+
+```sh
+case "$(uname -s)" in
+  Darwin) cache_root="$HOME/Library/Caches" ;;
+  Linux)  cache_root="${XDG_CACHE_HOME:-$HOME/.cache}" ;;
+  *)      cache_root="" ;;
+esac
+
+if [ -n "$cache_root" ] && [ -d "$cache_root" ]; then
+  backup="$(mktemp -d "$cache_root/azlogtail-cache-backup.XXXXXXXX")" &&
+    for name in azlogtail acatail; do
+      if [ -d "$cache_root/$name" ]; then
+        mv "$cache_root/$name" "$backup/"
+      fi
+    done
+fi
+```
+
+If you set `AZLOGTAIL_CACHE_DIR` or `ACATAIL_CACHE_DIR` to a dedicated cache directory, rename that directory instead. If it is shared with other tools, point `AZLOGTAIL_CACHE_DIR` at a new empty directory to start fresh. The next launch fetches the lists again. Exported logs and Azure CLI sign-in are unaffected.
+
 ## Quick start
 
 Run `azlogtail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, App Service web apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `azlogtail --live-demo` to go straight to one app's live logs.
