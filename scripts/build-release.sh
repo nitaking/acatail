@@ -16,15 +16,18 @@ cd "$root"
 archives=()
 build_flags=(-trimpath)
 if [[ -n "${ACATAIL_VERSION:-}" ]]; then
-  build_flags+=("-ldflags=-X main.releaseVersion=$ACATAIL_VERSION")
+  build_flags+=("-ldflags=-X github.com/nitaking/acatail/internal/azlogtail.releaseVersion=$ACATAIL_VERSION")
 fi
 for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
   os="${target%/*}"
   arch="${target#*/}"
-  archive="acatail_${os}_${arch}.tar.gz"
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build "${build_flags[@]}" -o "$build/acatail" .
-  tar -czf "$output/$archive" -C "$build" acatail
-  archives+=("$archive")
+  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build "${build_flags[@]}" -o "$build/azlogtail" ./cmd/azlogtail
+  cp "$build/azlogtail" "$build/acatail"
+  for name in azlogtail acatail; do
+    archive="${name}_${os}_${arch}.tar.gz"
+    tar -czf "$output/$archive" -C "$build" "$name"
+    archives+=("$archive")
+  done
 done
 
 cd "$output"

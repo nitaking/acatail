@@ -1,4 +1,4 @@
-package main
+package azlogtail
 
 import (
 	"archive/tar"
@@ -34,8 +34,12 @@ func upgrade(ctx context.Context, src releaseSource, current string, out io.Writ
 }
 
 func upgradeAt(ctx context.Context, src releaseSource, current, exe string, method installMethod, out io.Writer) error {
+	name := commandName
+	if filepath.Base(exe) == legacyName {
+		name = legacyName
+	}
 	if method != installManual {
-		fmt.Fprintf(out, "acatail upgrade replaces binaries installed from GitHub Releases only.\n%s\n", method.upgradeCommand())
+		fmt.Fprintf(out, "%s upgrade replaces binaries installed from GitHub Releases only.\n%s\n", name, method.upgradeCommand(name))
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -45,11 +49,11 @@ func upgradeAt(ctx context.Context, src releaseSource, current, exe string, meth
 		return errors.New("could not get the latest release from GitHub")
 	}
 	if !newerRelease(latest, current) {
-		fmt.Fprintf(out, "acatail %s is the latest release.\n", current)
+		fmt.Fprintf(out, "%s %s is the latest release.\n", name, current)
 		return nil
 	}
 
-	asset := fmt.Sprintf("acatail_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
+	asset := fmt.Sprintf("%s_%s_%s.tar.gz", name, runtime.GOOS, runtime.GOARCH)
 	base := src.downloadURL + "/" + latest + "/"
 	// Fetch the archive and its checksum list at the same time.
 	type result struct {
@@ -72,17 +76,47 @@ func upgradeAt(ctx context.Context, src releaseSource, current, exe string, meth
 	if err := verifyChecksum(archive, s.data, asset); err != nil {
 		return err
 	}
-	binary, err := extractBinary(archive)
+	binary, err := extractBinary(archive, name)
 	if err != nil {
 		return err
 	}
 	if err := replaceFile(exe, binary); err != nil {
 		if errors.Is(err, fs.ErrPermission) {
-			return fmt.Errorf("cannot write to %s; run sudo acatail upgrade", filepath.Dir(exe))
+			return fmt.Errorf("cannot write to %s; run sudo %s upgrade", filepath.Dir(exe), name)
 		}
 		return err
 	}
-	fmt.Fprintf(out, "Upgraded acatail %s to %s.\n", current, latest)
+	fmt.Fprintf(out, "Upgraded %s %s to %s.\n", name, current, latest)
+	if name == legacyName {
+		fmt.Fprintln(out, migrationNotice(method))
+	}
+	return nil
+}
+
+func migrate(out io.Writer) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	return migrateAt(exe, currentInstall(), out)
+}
+
+func migrateAt(exe string, method installMethod, out io.Writer) error {
+	if method != installManual {
+		fmt.Fprintln(out, migrationNotice(method))
+		return nil
+	}
+	target := filepath.Join(filepath.Dir(exe), commandName)
+	// A hard link adds a complete executable atomically and never overwrites
+	// an existing installation. Future upgrades replace either file by rename.
+	if err := os.Link(exe, target); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			fmt.Fprintf(out, "%s already exists. Run: azlogtail --version\n", target)
+			return nil
+		}
+		return fmt.Errorf("install %s: %w", target, err)
+	}
+	fmt.Fprintf(out, "Installed %s. You can now run azlogtail. The acatail command still works.\n", target)
 	return nil
 }
 
@@ -120,7 +154,7 @@ func verifyChecksum(archive, checksums []byte, asset string) error {
 	return fmt.Errorf("no checksum for %s; nothing was replaced", asset)
 }
 
-func extractBinary(archive []byte) ([]byte, error) {
+func extractBinary(archive []byte, name string) ([]byte, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		return nil, err
@@ -129,12 +163,12 @@ func extractBinary(archive []byte) ([]byte, error) {
 	for {
 		h, err := r.Next()
 		if err == io.EOF {
-			return nil, errors.New("the release archive has no acatail binary")
+			return nil, fmt.Errorf("the release archive has no %s binary", name)
 		}
 		if err != nil {
 			return nil, err
 		}
-		if h.Typeflag == tar.TypeReg && filepath.Base(h.Name) == "acatail" {
+		if h.Typeflag == tar.TypeReg && filepath.Base(h.Name) == name {
 			return io.ReadAll(io.LimitReader(r, maxDownload))
 		}
 	}

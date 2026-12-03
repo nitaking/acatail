@@ -1,4 +1,4 @@
-package main
+package azlogtail
 
 import (
 	"context"
@@ -26,7 +26,7 @@ func TestCheckForUpdateNoticesNewerReleaseOncePerDay(t *testing.T) {
 	upToDate := <-checkForUpdate(context.Background(), cache, "v0.10.0", server.URL)
 
 	// Assert
-	if !strings.Contains(first, "acatail v0.10.0 is available (you have v0.9.1)") {
+	if !strings.Contains(first, "azlogtail v0.10.0 is available (you have v0.9.1)") {
 		t.Errorf("notice = %q", first)
 	}
 	if second != first {

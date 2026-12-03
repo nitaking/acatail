@@ -1,4 +1,4 @@
-# acatail — Azure Container Apps log viewer
+# azlogtail — Terminal log viewer for Azure
 
 English · [日本語](README.ja.md)
 
@@ -8,9 +8,11 @@ English · [日本語](README.ja.md)
 [![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
 [![Downloads](https://img.shields.io/github/downloads/nitaking/acatail/total)](https://github.com/nitaking/acatail/releases)
 
-`acatail` is a terminal UI (TUI) for logs from Azure Container Apps, Container Apps Jobs, and App Service web apps. Follow live logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
+`azlogtail` is a terminal UI (TUI) for logs from Azure Container Apps, Container Apps Jobs, and App Service web apps. Follow live logs, or open a completed job’s logs from its execution history without writing a Log Analytics query.
 
-![acatail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
+Previously called `acatail`. See [how to switch to `azlogtail`](#migrate-from-acatail).
+
+![azlogtail --demo: live logs of a Container App, then the execution history of a job, filtered to failed runs, with the SQL of the failed query](docs/demo.gif)
 
 [Features](#features) · [Comparison](#comparison) · [Installation](#installation) · [Quick start](#quick-start) · [Usage](#usage) · [Security and privacy](#security-and-privacy) · [Development](#development)
 
@@ -34,39 +36,39 @@ Azure Functions and Azure API Management are not supported.
 - **Container switching** in multi-container jobs.
 - **Sharing**: copy a log, copy it as a prompt for an AI agent, save the matching logs to a file, or copy a screenshot of the screen.
 - **Azure portal links** for the selected app, job, or subscription.
-- **Demo mode** (`acatail --demo`) to try it without Azure.
+- **Demo mode** (`azlogtail --demo`) to try it without Azure.
 
 ## Comparison
 
-Use acatail to investigate a specific Azure Container Apps Job from your terminal. Move through the execution list to preview saved logs, filter for errors, then open the relevant entry. You don’t need to write a query or set up a separate log collector.
+Use azlogtail to investigate a specific Azure Container Apps Job from your terminal. Move through the execution list to preview saved logs, filter for errors, then open the relevant entry. You don’t need to write a query or set up a separate log collector.
 
 ### Microsoft tools for Azure Container Apps
 
-acatail builds on these tools rather than replacing them.
+azlogtail builds on these tools rather than replacing them.
 
-| Tool | Best for | How acatail relates |
+| Tool | Best for | How azlogtail relates |
 | --- | --- | --- |
-| [Azure CLI](https://learn.microsoft.com/en-us/azure/container-apps/log-streaming) | Streaming a known container’s logs or piping them into a script | acatail uses the Azure CLI underneath and adds a resource picker, live filtering, and a saved-log preview. |
-| [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/monitor-your-app) | Opening Application Insights dashboards for an azd project | `azd monitor` launches dashboards in the browser and depends on the resources an azd template provisions. acatail stays in the terminal and works with any app or Job you can access. |
-| [Azure PowerShell](https://learn.microsoft.com/en-us/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | Running KQL from PowerShell scripts or Automation runbooks | `Invoke-AzOperationalInsightsQuery` returns query results for automation. acatail builds the Job log queries for you and shows the results interactively. |
-| [Azure portal and Log Analytics](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring) | Inspecting settings and metrics, or querying and aggregating logs across apps | acatail opens saved console logs for a selected Job execution without KQL. Use Log Analytics when you need arbitrary queries or other log types. |
+| [Azure CLI](https://learn.microsoft.com/en-us/azure/container-apps/log-streaming) | Streaming a known container’s logs or piping them into a script | azlogtail uses the Azure CLI underneath and adds a resource picker, live filtering, and a saved-log preview. |
+| [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/monitor-your-app) | Opening Application Insights dashboards for an azd project | `azd monitor` launches dashboards in the browser and depends on the resources an azd template provisions. azlogtail stays in the terminal and works with any app or Job you can access. |
+| [Azure PowerShell](https://learn.microsoft.com/en-us/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery) | Running KQL from PowerShell scripts or Automation runbooks | `Invoke-AzOperationalInsightsQuery` returns query results for automation. azlogtail builds the Job log queries for you and shows the results interactively. |
+| [Azure portal and Log Analytics](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring) | Inspecting settings and metrics, or querying and aggregating logs across apps | azlogtail opens saved console logs for a selected Job execution without KQL. Use Log Analytics when you need arbitrary queries or other log types. |
 
 ### Observability platforms
 
-| Platform | Best for | How acatail relates |
+| Platform | Best for | How azlogtail relates |
 | --- | --- | --- |
-| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/) / [Grafana with Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | Shared dashboards and cross-service investigations | Once configured, these platforms bring telemetry together for a team. acatail reads from Azure services you already use and focuses on one app or Job at a time. |
+| [Datadog](https://docs.datadoghq.com/serverless/azure_container_apps/) / [Grafana with Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/) | Shared dashboards and cross-service investigations | Once configured, these platforms bring telemetry together for a team. azlogtail reads from Azure services you already use and focuses on one app or Job at a time. |
 
 ### Open-source terminal tools
 
-| Tool | Best for | Where acatail differs |
+| Tool | Best for | Where azlogtail differs |
 | --- | --- | --- |
-| [Az-TUI](https://github.com/IAL32/az-tui) | Browsing Azure Container Apps and revisions, tailing container logs, or opening a shell from a TUI | The closest alternative. Az-TUI covers more app management tasks; acatail puts Job execution history and saved logs in the foreground. |
-| [K9s](https://github.com/derailed/k9s) | Browsing Kubernetes workloads and opening pod logs from a TUI | acatail uses Azure subscriptions, apps, Jobs, and executions as its navigation model. It does not require a Kubernetes context. |
-| [Stern](https://github.com/stern/stern) | Following logs from multiple Kubernetes pods and containers at once | acatail follows one selected live target at a time. Its Job history view can also open saved output from completed runs. |
-| [lnav](https://github.com/tstack/lnav) | Reading and querying files or piped logs, with JSON formatting and SQLite | acatail fetches logs for the Azure resource or Job execution you select. Its SQL view displays SQL already present in a log entry. |
+| [Az-TUI](https://github.com/IAL32/az-tui) | Browsing Azure Container Apps and revisions, tailing container logs, or opening a shell from a TUI | The closest alternative. Az-TUI covers more app management tasks; azlogtail puts Job execution history and saved logs in the foreground. |
+| [K9s](https://github.com/derailed/k9s) | Browsing Kubernetes workloads and opening pod logs from a TUI | azlogtail uses Azure subscriptions, apps, Jobs, and executions as its navigation model. It does not require a Kubernetes context. |
+| [Stern](https://github.com/stern/stern) | Following logs from multiple Kubernetes pods and containers at once | azlogtail follows one selected live target at a time. Its Job history view can also open saved output from completed runs. |
+| [lnav](https://github.com/tstack/lnav) | Reading and querying files or piped logs, with JSON formatting and SQLite | azlogtail fetches logs for the Azure resource or Job execution you select. Its SQL view displays SQL already present in a log entry. |
 
-Saved-log previews use the Container Apps environment’s direct Log Analytics destination. Azure Monitor diagnostic settings are not supported. If a job is recreated with the same name in the same environment, acatail can find runs from the last 30 days whose console logs remain in that workspace.
+Saved-log previews use the Container Apps environment’s direct Log Analytics destination. Azure Monitor diagnostic settings are not supported. If a job is recreated with the same name in the same environment, azlogtail can find runs from the last 30 days whose console logs remain in that workspace.
 
 For a long log entry, open the details and switch between formatted JSON, SQL with its original line breaks, and the raw log. Closing the details takes you back to the same place in the list.
 
@@ -75,7 +77,7 @@ For a long log entry, open the details and switch between formatted JSON, SQL wi
 ### Homebrew or Malt
 
 ```sh
-brew install nitaking/tap/acatail
+brew install nitaking/tap/azlogtail
 ```
 
 On Homebrew versions that require explicit tap trust, run `brew trust nitaking/tap` first.
@@ -83,14 +85,14 @@ On Homebrew versions that require explicit tap trust, run `brew trust nitaking/t
 On macOS, [Malt](https://github.com/indaco/malt) can install from the same [tap](https://github.com/nitaking/homebrew-tap):
 
 ```sh
-malt install nitaking/tap/acatail
+malt install nitaking/tap/azlogtail
 ```
 
-Run `acatail --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:
+Run `azlogtail --demo` to try it. To upgrade an existing Malt installation, refresh the tap first:
 
 ```sh
 malt tap --refresh nitaking/tap
-malt upgrade acatail
+malt upgrade azlogtail
 ```
 
 ### aqua
@@ -105,56 +107,70 @@ registries:
     type: github_content
     repo_owner: nitaking
     repo_name: acatail
-    ref: v0.6.0
+    ref: v0.7.0
     path: aqua/registry.yaml
 
 packages:
-  - name: nitaking/acatail@v0.6.0
+  - name: nitaking/acatail/azlogtail@v0.7.0
     registry: acatail
 ```
 
 ```sh
 aqua install
-aqua exec -- acatail --demo
+aqua exec -- azlogtail --demo
 ```
 
 If you use aqua's policy feature, allow the `acatail` registry in your policy file first.
 
 ### Other options
 
-Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail@v0.6.0`; the module builds with Go 1.26 or later.
+Prebuilt binaries for macOS and Linux are available on [GitHub Releases](https://github.com/nitaking/acatail/releases/latest). Go developers can also run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`; the module builds with Go 1.26 or later.
+
+### Migrate from `acatail`
+
+Your old command and settings still work. To switch, use the instructions for your installation:
+
+| Installed with | Switch to `azlogtail` |
+| --- | --- |
+| GitHub Releases binary | Run `acatail upgrade && acatail migrate`. This adds `azlogtail` next to `acatail`. |
+| Homebrew | Run `brew install nitaking/tap/azlogtail`. |
+| Malt | Refresh the tap and run `malt install nitaking/tap/azlogtail`. |
+| aqua | Update the registry ref and replace the package in `aqua.yaml` as shown above. Then run `aqua install`. |
+| Go | Run `go install github.com/nitaking/acatail/cmd/azlogtail@v0.7.0`. |
+
+Run `azlogtail --version` to check the switch. With aqua, run `aqua exec -- azlogtail --version`.
 
 ## Quick start
 
-Run `acatail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, App Service web apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `acatail --live-demo` to go straight to one app's live logs.
+Run `azlogtail --demo` to try it without Azure. It opens a sample shop's subscriptions, Container Apps, App Service web apps, and a dozen Jobs, so you can follow live logs, browse execution history, and open saved logs with JSON and SQL. Run `azlogtail --live-demo` to go straight to one app's live logs.
 
 To view your own logs, install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and sign in:
 
 ```sh
 az login
-acatail
+azlogtail
 ```
 
 Live job logs require the Azure CLI `containerapp` extension. Saved job logs require the `log-analytics` extension and read access to the corresponding workspace.
 
 ## Usage
 
-Run `acatail --help` for command-line options or `acatail --version` to check the installed version. Press `?` inside the app for keyboard shortcuts.
+Run `azlogtail --help` for command-line options or `azlogtail --version` to check the installed version. Press `?` inside the app for keyboard shortcuts.
 
-Once a day, acatail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `acatail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
+Once a day, azlogtail checks GitHub for a newer release and prints the upgrade command for your installation method when you quit. If you installed a binary from GitHub Releases, `azlogtail upgrade` downloads the latest release, verifies it against `checksums.txt`, and replaces the binary. It doesn't check in demo mode. Set `ACATAIL_NO_UPDATE_CHECK=1` to turn the check off.
 
 Choose a subscription and resource type. Type to filter the list, use the arrow keys to move, and press Enter to select. You can also open a resource directly:
 
 ```sh
-acatail my-app -g my-resource-group --filter 'connection timeout'
-acatail my-web-app -g my-resource-group --app-service
-acatail my-job -g my-resource-group --job
-acatail my-job -g my-resource-group --execution my-job-x1y2z3
+azlogtail my-app -g my-resource-group --filter 'connection timeout'
+azlogtail my-web-app -g my-resource-group --app-service
+azlogtail my-job -g my-resource-group --job
+azlogtail my-job -g my-resource-group --execution my-job-x1y2z3
 ```
 
 `--job` follows a job's live logs, and `--execution` opens the saved logs of one execution.
 
-For App Service, choose `App Service` and select a web app. Enable the logs you want under **Monitoring → App Service logs** in the Azure portal first. acatail uses [`az webapp log tail`](https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-diagnostic-logs#stream-logs), which may not work on some Linux App Service plans. App Service support covers the production slot's live stream.
+For App Service, choose `App Service` and select a web app. Enable the logs you want under **Monitoring → App Service logs** in the Azure portal first. azlogtail uses [`az webapp log tail`](https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-diagnostic-logs#stream-logs), which may not work on some Linux App Service plans. App Service support covers the production slot's live stream.
 
 In a job's execution history, move the cursor to preview that run's saved logs. Press Enter to move to the log pane. From there, use the arrow keys to select a log entry and Enter to open its details.
 
@@ -186,12 +202,12 @@ The view distinguishes a query that returned no logs from a query that failed or
 
 ## Security and privacy
 
-acatail reads from Azure; it never changes your resources.
+azlogtail reads from Azure; it never changes your resources.
 
-- **Credentials.** acatail runs the Azure CLI you are signed in to and has no credentials of its own. It can see only what your `az login` account can see.
+- **Credentials.** azlogtail runs the Azure CLI you are signed in to and has no credentials of its own. It can see only what your `az login` account can see.
 - **Azure commands.** It runs read-only commands: `account list`, `account show`, `containerapp list`, `containerapp job list`, `containerapp job show`, `containerapp env show`, `containerapp logs show`, `containerapp job logs show`, `containerapp job execution list`, and `monitor log-analytics query`.
-- **Network.** Besides Azure, acatail contacts only GitHub: once a day to check for a newer release, and when you run `acatail upgrade`. Set `ACATAIL_NO_UPDATE_CHECK=1` to stop the daily check. There is no telemetry.
-- **Local files.** To show lists quickly, acatail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk unless you press `w`. A screenshot is saved to a file only when the clipboard is unavailable, such as over SSH.
+- **Network.** Besides Azure, azlogtail contacts only GitHub: once a day to check for a newer release, and when you run `azlogtail upgrade`. Set `ACATAIL_NO_UPDATE_CHECK=1` to stop the daily check. There is no telemetry.
+- **Local files.** To show lists quickly, azlogtail caches resource names, IDs, and Log Analytics workspace IDs in your user cache directory, readable only by you. Log contents are not saved to disk unless you press `w`. A screenshot is saved to a file only when the clipboard is unavailable, such as over SSH.
 - **Releases.** Release archives come with SHA-256 checksums and build provenance attestations. See [SECURITY.md](SECURITY.md) to verify a download or report a vulnerability.
 
 ## Development
@@ -204,7 +220,7 @@ mise exec -- go test ./...
 mise run demo
 ```
 
-`mise run demo` builds acatail and opens the demo. `mise run dev` builds it and runs it against Azure; pass arguments after `--`, as in `mise run dev -- my-app -g my-group`.
+`mise run demo` builds azlogtail and opens the demo. `mise run dev` builds it and runs it against Azure; pass arguments after `--`, as in `mise run dev -- my-app -g my-group`.
 
 To record `docs/demo.gif` again after a UI change, install [VHS](https://github.com/charmbracelet/vhs) and run `PATH="$PWD:$PATH" vhs docs/demo.tape` after the build above. The recording uses the demo data, so it needs no Azure account.
 
@@ -214,5 +230,5 @@ Run `mise run release:build` to build the archives and checksums locally.
 
 1. Check out the commit already on `origin/main`. You need permission to push tags to `nitaking/acatail`.
 2. Add a `## [0.2.1] - YYYY-MM-DD` section to `CHANGELOG.md` and commit it. The release notes come from that section, and the workflow fails if it is missing.
-3. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes the four platform archives and `checksums.txt` with the changelog section as the release notes.
-4. The workflow renders the Homebrew formula from the release's `checksums.txt` and commits it to the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published; it does the same update with your `gh` login.
+3. Run `mise run release -- v0.2.1`, substituting an unused version. The task tests the code and pushes the tag. GitHub Actions publishes archives for both command names on four platforms, plus `checksums.txt`.
+4. The workflow updates both Homebrew formulas in the [tap](https://github.com/nitaking/homebrew-tap). This step needs a `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap. Without it, run `mise run tap -- v0.2.1` locally after the release is published.

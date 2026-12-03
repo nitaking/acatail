@@ -26,5 +26,5 @@ if git show-ref --verify --quiet "refs/tags/$tag" || [[ -n "$remote_tag" ]]; the
 fi
 
 env -u GOROOT go test ./...
-git tag -a "$tag" "$commit" -m "acatail $tag"
+git tag -a "$tag" "$commit" -m "azlogtail $tag"
 git push origin "refs/tags/$tag"

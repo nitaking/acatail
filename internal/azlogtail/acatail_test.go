@@ -1,4 +1,4 @@
-package main
+package azlogtail
 
 import (
 	"context"
@@ -55,7 +55,7 @@ func TestHelpWithoutAzure(t *testing.T) {
 	p.Update(helpKey)
 
 	// Assert
-	if err == nil || !strings.Contains(output.String(), "acatail --demo") || !strings.Contains(output.String(), "press ?") {
+	if err == nil || !strings.Contains(output.String(), "azlogtail --demo") || !strings.Contains(output.String(), "press ?") {
 		t.Fatalf("unexpected command help: %v\n%s", err, output.String())
 	}
 	if !strings.Contains(logHelp, "EVENT DETAILS") || v.help != nil || v.query != "timeout" {

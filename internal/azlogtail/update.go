@@ -1,4 +1,4 @@
-package main
+package azlogtail
 
 import (
 	"context"
@@ -46,7 +46,8 @@ func checkForUpdate(ctx context.Context, c *diskCache, current, url string) <-ch
 			cachePut(c, "latest-release", latest)
 		}
 		if newerRelease(latest, current) {
-			notice <- fmt.Sprintf("acatail %s is available (you have %s). %s", latest, current, currentInstall().upgradeCommand())
+			name := invokedName()
+			notice <- fmt.Sprintf("%s %s is available (you have %s). %s", name, latest, current, currentInstall().upgradeCommand(name))
 		}
 	}()
 	return notice
@@ -58,7 +59,7 @@ func fetchLatestRelease(ctx context.Context, url, current string) string {
 		return ""
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "acatail/"+current)
+	req.Header.Set("User-Agent", commandName+"/"+current)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return ""
@@ -141,20 +142,46 @@ func detectInstall(exe string, release bool) installMethod {
 	}
 }
 
-func (m installMethod) upgradeCommand() string {
+func (m installMethod) upgradeCommand(name string) string {
 	switch m {
 	case installHomebrew:
-		return "Run: brew upgrade acatail"
+		return "Run: brew upgrade " + name
 	case installMalt:
-		return "Run: malt tap --refresh nitaking/tap && malt upgrade acatail"
+		return "Run: malt tap --refresh nitaking/tap && malt upgrade " + name
 	case installAqua:
-		return "Update nitaking/acatail in aqua.yaml, then run: aqua install"
+		pkg := "nitaking/acatail"
+		if name == commandName {
+			pkg += "/azlogtail"
+		}
+		return "Update " + pkg + " in aqua.yaml, then run: aqua install"
 	case installGo:
-		return "Run: go install github.com/nitaking/acatail@latest"
+		pkg := "github.com/nitaking/acatail"
+		if name == commandName {
+			pkg += "/cmd/azlogtail"
+		}
+		return "Run: go install " + pkg + "@latest"
 	case installManual:
-		return "Run: acatail upgrade"
+		return "Run: " + name + " upgrade"
 	default:
 		return "Download: https://github.com/nitaking/acatail/releases/latest"
+	}
+}
+
+func migrationNotice(method installMethod) string {
+	const renamed = "acatail is now azlogtail. "
+	switch method {
+	case installManual:
+		return renamed + "Run: acatail migrate"
+	case installHomebrew:
+		return renamed + "Run: brew install nitaking/tap/azlogtail"
+	case installMalt:
+		return renamed + "Run: malt tap --refresh nitaking/tap && malt install nitaking/tap/azlogtail"
+	case installAqua:
+		return renamed + "Use nitaking/acatail/azlogtail in aqua.yaml and run: aqua install"
+	case installGo:
+		return renamed + method.upgradeCommand(commandName)
+	default:
+		return renamed + "Download: https://github.com/nitaking/acatail/releases/latest"
 	}
 }
 

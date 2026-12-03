@@ -15,8 +15,8 @@ run = "bash scripts/update-tap.sh"
 
 [tasks.demo]
 description = "Build and open the demo"
-run = "env -u GOROOT go build -o acatail . && ./acatail --demo"
+run = "env -u GOROOT go build -o azlogtail ./cmd/azlogtail && ./azlogtail --demo"
 
 [tasks.dev]
 description = "Build and run with the given arguments, such as mise run dev -- my-app -g my-group"
-run = "env -u GOROOT go build -o acatail . && ./acatail"
+run = "env -u GOROOT go build -o azlogtail ./cmd/azlogtail && ./azlogtail"
