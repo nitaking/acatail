@@ -18,6 +18,8 @@ type diskCache struct {
 	legacyDir string
 }
 
+const cacheResetFile = ".azlogtail-cache-reset"
+
 func openCache() *diskCache {
 	if dir := renamedEnv("CACHE_DIR"); dir != "" {
 		return &diskCache{dir: dir}
@@ -54,7 +56,32 @@ func cacheGet[T any](c *diskCache, key string, maxAge time.Duration) (T, bool) {
 		var zero T
 		return zero, false
 	}
+	reset, err := os.Stat(filepath.Join(c.dir, cacheResetFile))
+	if err == nil && !f.Saved.After(reset.ModTime()) {
+		var zero T
+		return zero, false
+	}
 	return f.Value, true
+}
+
+func (c *diskCache) reset() error {
+	if c == nil {
+		return errors.New("could not determine the cache directory")
+	}
+	if err := os.MkdirAll(c.dir, 0o700); err != nil {
+		return err
+	}
+	// Replace the marker atomically. The timestamp invalidates both caches
+	// without deleting files in a custom or shared cache directory.
+	tmp, err := os.CreateTemp(c.dir, "reset-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), filepath.Join(c.dir, cacheResetFile))
 }
 
 func cachePut[T any](c *diskCache, key string, value T) {

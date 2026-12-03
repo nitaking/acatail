@@ -80,6 +80,7 @@ Usage: azlogtail [--filter text]
        azlogtail <job> -g <resource-group> --job [--execution name] [flags]
        azlogtail <web-app> -g <resource-group> --app-service [flags]
        azlogtail --demo | --live-demo [--filter text]
+       azlogtail cache reset
        azlogtail upgrade
 
 Examples:
@@ -171,6 +172,13 @@ func (o options) azureArgs() []string {
 
 func run(args []string) error {
 	name := invokedName()
+	if len(args) == 2 && args[0] == "cache" && args[1] == "reset" {
+		if err := openCache().reset(); err != nil {
+			return fmt.Errorf("reset cache: %w", err)
+		}
+		fmt.Println("Cache reset. Lists will be fetched again on the next launch.")
+		return nil
+	}
 	if name == legacyName && len(args) == 1 && args[0] == "migrate" {
 		return migrate(os.Stdout)
 	}

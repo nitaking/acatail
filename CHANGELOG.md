@@ -6,6 +6,7 @@ All notable changes to azlogtail (formerly acatail) are listed here. The format 
 
 - Write new cache entries under `azlogtail` and read existing entries from the old `acatail` directory when needed. `AZLOGTAIL_CACHE_DIR`, `AZLOGTAIL_NO_UPDATE_CHECK`, and `AZLOGTAIL_KEYCAST` take precedence over their `ACATAIL_` equivalents.
 - Use the `azlogtail` prefix for logs and screenshots saved by the new command.
+- Run `azlogtail cache reset` to ignore earlier cache entries and fetch fresh data without deleting files.
 
 ## [0.7.0] - 2026-12-03
 

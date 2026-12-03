@@ -146,26 +146,13 @@ The Go module path and aqua package names still use `nitaking/acatail` for compa
 
 ### Reset the cache
 
-Quit `azlogtail` and `acatail` first. If you use the default cache location, run the following in Bash or zsh. It moves both cache directories into a backup so the old cache cannot be loaded again.
+Quit the log viewer, then run:
 
 ```sh
-case "$(uname -s)" in
-  Darwin) cache_root="$HOME/Library/Caches" ;;
-  Linux)  cache_root="${XDG_CACHE_HOME:-$HOME/.cache}" ;;
-  *)      cache_root="" ;;
-esac
-
-if [ -n "$cache_root" ] && [ -d "$cache_root" ]; then
-  backup="$(mktemp -d "$cache_root/azlogtail-cache-backup.XXXXXXXX")" &&
-    for name in azlogtail acatail; do
-      if [ -d "$cache_root/$name" ]; then
-        mv "$cache_root/$name" "$backup/"
-      fi
-    done
-fi
+azlogtail cache reset
 ```
 
-If you set `AZLOGTAIL_CACHE_DIR` or `ACATAIL_CACHE_DIR` to a dedicated cache directory, rename that directory instead. If it is shared with other tools, point `AZLOGTAIL_CACHE_DIR` at a new empty directory to start fresh. The next launch fetches the lists again. Exported logs and Azure CLI sign-in are unaffected.
+This command is available in the current source. It uses your configured cache directory and makes the next launch fetch fresh data, even if entries are present in the old `acatail` directory. It does not delete files, exported logs, or your Azure CLI session.
 
 ## Quick start
 

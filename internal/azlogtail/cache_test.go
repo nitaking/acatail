@@ -32,3 +32,32 @@ func TestCacheReadsLegacyEntriesAndWritesToNewDirectory(t *testing.T) {
 		t.Fatalf("cache entries: previous = %q, current = %q, legacy = %q", previous, current, legacy)
 	}
 }
+
+func TestCacheResetIgnoresOldEntriesWithoutDeletingFiles(t *testing.T) {
+	// Arrange
+	base := t.TempDir()
+	cache := &diskCache{dir: filepath.Join(base, commandName), legacyDir: filepath.Join(base, legacyName)}
+	old := &diskCache{dir: cache.legacyDir}
+	cachePut(cache, "current", "cached")
+	cachePut(old, "legacy", "cached")
+
+	// Act
+	if err := cache.reset(); err != nil {
+		t.Fatal(err)
+	}
+	cachePut(cache, "fresh", "refetched")
+
+	// Assert
+	if _, ok := cacheGet[string](cache, "current", time.Hour); ok {
+		t.Error("reset still reads a pre-reset entry")
+	}
+	if _, ok := cacheGet[string](cache, "legacy", time.Hour); ok {
+		t.Error("reset still reads a legacy entry")
+	}
+	if value, ok := cacheGet[string](cache, "fresh", time.Hour); !ok || value != "refetched" {
+		t.Fatalf("new cache entry = %q, found = %v", value, ok)
+	}
+	if _, ok := cacheGet[string](old, "legacy", time.Hour); !ok {
+		t.Error("reset removed a legacy cache file")
+	}
+}
