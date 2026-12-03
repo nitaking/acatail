@@ -544,7 +544,7 @@ func (v *viewer) saveLogs() tea.Cmd {
 	if count == 0 {
 		return notice("No matching logs to save")
 	}
-	name := "acatail-" + fileSafe(v.name) + "-" + time.Now().Format("20060102-150405") + ".log"
+	name := invokedName() + "-" + fileSafe(v.name) + "-" + time.Now().Format("20060102-150405") + ".log"
 	path, err := saveFile("", name, []byte(out.String()))
 	if err != nil {
 		return noticeError(fmt.Errorf("save logs: %w", err))

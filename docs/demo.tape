@@ -3,7 +3,7 @@
 #   go build -o azlogtail ./cmd/azlogtail && PATH="$PWD:$PATH" vhs docs/demo.tape
 #
 # The demo needs no Azure account, so anyone can record it again.
-# ACATAIL_KEYCAST=1 shows the pressed keys on the bottom line.
+# AZLOGTAIL_KEYCAST=1 shows the pressed keys on the bottom line.
 
 Output docs/demo.gif
 
@@ -23,7 +23,7 @@ Set Theme "Catppuccin Mocha"
 Set TypingSpeed 60ms
 
 Hide
-Type "export ACATAIL_KEYCAST=1 && clear"
+Type "export AZLOGTAIL_KEYCAST=1 && clear"
 Enter
 Show
 

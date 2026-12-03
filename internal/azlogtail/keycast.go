@@ -9,7 +9,7 @@ import (
 )
 
 // keycast shows the keys pressed on an extra bottom line, so a screen
-// recording such as docs/demo.gif shows what was typed. ACATAIL_KEYCAST=1
+// recording such as docs/demo.gif shows what was typed. AZLOGTAIL_KEYCAST=1
 // turns it on.
 type keycast struct {
 	inner tea.Model

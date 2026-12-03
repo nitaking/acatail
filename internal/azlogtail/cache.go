@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -11,18 +13,20 @@ import (
 
 // diskCache keeps Azure CLI results between runs so lists appear instantly.
 // Every method is a no-op on a nil cache, which is what demo mode uses.
-type diskCache struct{ dir string }
+type diskCache struct {
+	dir       string
+	legacyDir string
+}
 
 func openCache() *diskCache {
-	dir := os.Getenv("ACATAIL_CACHE_DIR")
-	if dir == "" {
-		base, err := os.UserCacheDir()
-		if err != nil {
-			return nil
-		}
-		dir = filepath.Join(base, "acatail")
+	if dir := renamedEnv("CACHE_DIR"); dir != "" {
+		return &diskCache{dir: dir}
 	}
-	return &diskCache{dir: dir}
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return nil
+	}
+	return &diskCache{dir: filepath.Join(base, commandName), legacyDir: filepath.Join(base, legacyName)}
 }
 
 type cacheFile[T any] struct {
@@ -41,7 +45,11 @@ func cacheGet[T any](c *diskCache, key string, maxAge time.Duration) (T, bool) {
 	if c == nil {
 		return f.Value, false
 	}
-	data, err := os.ReadFile(c.path(key))
+	path := c.path(key)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) && c.legacyDir != "" {
+		data, err = os.ReadFile(filepath.Join(c.legacyDir, filepath.Base(path)))
+	}
 	if err != nil || json.Unmarshal(data, &f) != nil || time.Since(f.Saved) > maxAge {
 		var zero T
 		return zero, false

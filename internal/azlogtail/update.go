@@ -28,10 +28,10 @@ const (
 // checkForUpdate looks for a newer release in the background, at most once a
 // day, and sends a notice to print after the TUI closes ("" when there is
 // none). It never blocks startup, and it is off in demo mode (nil cache), for
-// development builds, and when ACATAIL_NO_UPDATE_CHECK is set.
+// development builds, and when AZLOGTAIL_NO_UPDATE_CHECK is set.
 func checkForUpdate(ctx context.Context, c *diskCache, current, url string) <-chan string {
 	notice := make(chan string, 1)
-	if _, ok := parseRelease(current); c == nil || !ok || os.Getenv("ACATAIL_NO_UPDATE_CHECK") != "" {
+	if _, ok := parseRelease(current); c == nil || !ok || renamedEnv("NO_UPDATE_CHECK") != "" {
 		close(notice)
 		return notice
 	}

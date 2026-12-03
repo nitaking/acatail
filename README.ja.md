@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/nitaking/azlogtail?sort=semver)](https://github.com/nitaking/azlogtail/releases/latest)
 [![CI](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml/badge.svg)](https://github.com/nitaking/azlogtail/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/nitaking/acatail.svg)](https://pkg.go.dev/github.com/nitaking/acatail)
-[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/acatail)](go.mod)
+[![Go version](https://img.shields.io/github/go-mod/go-version/nitaking/azlogtail)](go.mod)
 [![Downloads](https://img.shields.io/github/downloads/nitaking/azlogtail/total)](https://github.com/nitaking/azlogtail/releases)
 
 `azlogtail` は、Azure Container Apps、Container Apps Jobs、App Service の Web アプリのログをターミナルで読むツールです。稼働中のアプリのログを追ったり、終了した Job のログを実行履歴から開いたりできます。履歴からログを開くときは、Log Analytics のクエリを書く必要はありません。
@@ -142,6 +142,8 @@ macOS と Linux 向けのビルド済みバイナリは [GitHub Releases](https:
 
 切り替え後は、`azlogtail --version` で確認できます。aqua で入れた場合は `aqua exec -- azlogtail --version` を使います。
 
+Go のモジュールパスと aqua のパッケージ名は、互換性のため `nitaking/acatail` を引き続き使います。
+
 ## クイックスタート
 
 `azlogtail --demo` を実行すると、Azure に接続せずに操作を試せます。
@@ -165,7 +167,7 @@ azlogtail
 
 起動オプションは `azlogtail --help`、インストール済みのバージョンは `azlogtail --version` で確認できます。画面を開いた後は `?` でキー操作一覧を表示できます。
 
-azlogtail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`azlogtail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `ACATAIL_NO_UPDATE_CHECK=1` を設定します。
+azlogtail は1日に1回、GitHub で新しいリリースがあるかを確認します。新しい版があれば、終了時に、インストール方法に合った更新コマンドを表示します。GitHub Releases からバイナリを入れた場合は、`azlogtail upgrade` で更新できます。最新版をダウンロードし、`checksums.txt` と照合してから入れ替えます。デモモードでは確認しません。確認を止めるには `AZLOGTAIL_NO_UPDATE_CHECK=1` を設定します。旧変数の `ACATAIL_NO_UPDATE_CHECK` も使えます。v0.7.0 以前では旧変数を使ってください。
 
 サブスクリプションを選んでから、`Container Apps`、`Container Apps Jobs`、`App Service` のいずれかを選びます。文字を入力して一覧を絞り込み、`↑` / `↓` で移動し、Enter で選びます。
 
@@ -176,7 +178,7 @@ azlogtail は1日に1回、GitHub で新しいリリースがあるかを確認�
 - サブスクリプションを選ぶと、リソースの種類ごとに一覧を並行して取得する
 - Job のライブログを開くと、実行履歴と Log Analytics に残っている実行を並行して取得する
 
-取得した一覧とワークスペースは `~/Library/Caches/acatail`（Linux では `~/.cache/acatail`）に保存します。保存先を変えるには、環境変数 `ACATAIL_CACHE_DIR` を指定します。
+開発版では、取得した一覧やワークスペース情報を macOS なら `~/Library/Caches/azlogtail`、Linux なら `$XDG_CACHE_HOME/azlogtail`（未設定時は `~/.cache/azlogtail`）に保存します。新しい保存先に項目がなければ、従来の `acatail` ディレクトリを読みます。保存先は `AZLOGTAIL_CACHE_DIR` で変更できます。旧変数の `ACATAIL_CACHE_DIR` も引き続き使えます。
 
 リソースの一覧は、画面が左右に分かれます。左の一覧で Enter を押すと、右のペインにライブログが流れます。Job の場合は最新の実行のログです。
 
@@ -235,7 +237,7 @@ azlogtail my-app -g my-resource-group --filter 'connection timeout'
 | `m` | 現在時刻の区切り線を入れる。デプロイや再実行の前後を見分けるのに使う |
 | `y` | 選択中のログをコピーする。詳細では、表示中の JSON、SQL、元のテキストをコピーする |
 | `p` | 選択中のログと、その前の該当ログ最大50件を、AI エージェント向けの Markdown のプロンプトとしてコピーする |
-| `w` | 絞り込みと検索に合うログを、カレントディレクトリの `acatail-<名前>-<時刻>.log` に保存する |
+| `w` | 絞り込みと検索に合うログを、カレントディレクトリのファイルに保存する |
 | `o` / `Ctrl+O` | アプリまたは Job を Azure portal で開く。一覧では `Ctrl+O` を使う。実行を選んでいるときは、その Job を開く |
 | `Ctrl+S` | 画面のスクリーンショットを PNG 画像としてクリップボードにコピーする |
 | `q` | 終了する |
@@ -272,7 +274,7 @@ azlogtail は Azure から読み取るだけで、リソースを変更しませ
 
 - **資格情報**：azlogtail はサインイン済みの Azure CLI を呼び出すだけで、独自の資格情報を持ちません。見えるのは、`az login` したアカウントが見られる範囲だけです。
 - **実行する Azure のコマンド**：読み取りのコマンドだけです。`account list`、`account show`、`containerapp list`、`containerapp job list`、`containerapp job show`、`containerapp env show`、`containerapp logs show`、`containerapp job logs show`、`containerapp job execution list`、`monitor log-analytics query` を使います。
-- **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`azlogtail upgrade` を実行したときに通信します。毎日の確認は `ACATAIL_NO_UPDATE_CHECK=1` で止められます。テレメトリは送りません。
+- **通信先**：Azure のほかに通信するのは GitHub だけです。新しいリリースの確認で1日1回と、`azlogtail upgrade` を実行したときに通信します。テレメトリは送りません。
 - **手元に保存するもの**：一覧をすぐ表示するために、リソース名、ID、Log Analytics ワークスペースの ID をユーザーのキャッシュディレクトリに保存します。本人しか読めない権限で保存します。ログの中身は、`w` を押したとき以外はディスクに保存しません。スクリーンショットは、SSH 越しなどでクリップボードを使えないときだけファイルに保存します。
 - **リリース**：リリースのアーカイブには、SHA-256 のチェックサムとビルドの来歴の証明（attestation）が付いています。ダウンロードした物の確かめ方と脆弱性の報告先は [SECURITY.md](SECURITY.md) にあります。
 
@@ -299,7 +301,7 @@ mise run demo
 
 手元でアーカイブとチェックサムを作るには `mise run release:build` を実行します。
 
-1. `origin/main` と同じコミットをチェックアウトします。`nitaking/acatail` にタグを push できる権限が必要です。
+1. `origin/main` と同じコミットをチェックアウトします。`nitaking/azlogtail` にタグを push できる権限が必要です。
 2. `CHANGELOG.md` に `## [0.2.1] - YYYY-MM-DD` の節を追加してコミットします。リリースノートはこの節から作られ、節がないとワークフローは失敗します。
 3. `mise run release -- v0.2.1` を実行します。未使用のバージョンを指定してください。タスクがテストとタグの push を行います。GitHub Actions が、新旧のコマンド名で4つのプラットフォーム向けにアーカイブを公開します。`checksums.txt` とリリースノートも公開します。
 4. ワークフローはリリースの `checksums.txt` から Homebrew の Formula を生成し、[tap](https://github.com/nitaking/homebrew-tap) にコミットします。この手順には、tap への書き込み権限を持つトークンをリポジトリの Secret `HOMEBREW_TAP_TOKEN` に登録しておく必要があります。未登録の場合は、リリース公開後に手元で `mise run tap -- v0.2.1` を実行します。`gh` のログインを使って同じ更新を行います。

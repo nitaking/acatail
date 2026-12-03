@@ -18,6 +18,13 @@ var releaseVersion string // set by the release build
 
 const commandName, legacyName = "azlogtail", "acatail"
 
+func renamedEnv(suffix string) string {
+	if value, ok := os.LookupEnv("AZLOGTAIL_" + suffix); ok {
+		return value
+	}
+	return os.Getenv("ACATAIL_" + suffix)
+}
+
 func invokedName() string {
 	if filepath.Base(os.Args[0]) == legacyName {
 		return legacyName
@@ -222,10 +229,10 @@ func run(args []string) error {
 	return v.streamErr
 }
 
-// withKeycast shows pressed keys at the bottom when ACATAIL_KEYCAST=1, for
+// withKeycast shows pressed keys at the bottom when AZLOGTAIL_KEYCAST=1, for
 // screen recordings.
 func withKeycast(m tea.Model) tea.Model {
-	if os.Getenv("ACATAIL_KEYCAST") != "1" {
+	if renamedEnv("KEYCAST") != "1" {
 		return m
 	}
 	return &keycast{inner: m}
